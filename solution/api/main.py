@@ -13,7 +13,7 @@ from . import config, db, pipeline
 from .models import ChatRequest, ChatResponse, FeedbackRequest
 
 log = logging.getLogger("mnt-rh")
-app = FastAPI(title="MNT-RH Assistant", version="0.2")
+app = FastAPI(title="MNT-RH Assistant", version="0.6")
 
 PUBLIC_KEYS = set(ChatResponse.model_fields) - {"message_id"}
 
@@ -24,6 +24,27 @@ def _safe(fn, *args):
         fn(*args)
     except Exception as e:  # noqa: BLE001
         log.warning("log failure: %s", e)
+
+
+@app.on_event("startup")
+def warmup():
+    """Charge à l'avance la base de connaissances, bge-m3 et le reranker : la 1re question du jury
+    ne paie pas ces temps de chargement (sinon 10 à 30 s)."""
+    import threading
+
+    def _go():
+        try:
+            from solution.common import llm
+            from solution.nl2sql import retrieval
+            retrieval.get_kb()
+            llm.embed(["préchauffage"])
+            retrieval._reranker()
+            from solution.nl2sql.values import _catalog
+            _catalog()
+            log.warning("warmup terminé")
+        except Exception as e:  # noqa: BLE001
+            log.warning("warmup partiel : %s", e)
+    threading.Thread(target=_go, daemon=True).start()
 
 
 @app.get("/health")

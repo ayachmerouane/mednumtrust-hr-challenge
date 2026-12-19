@@ -73,12 +73,16 @@ def _post(path: str, body: dict, tries: int = 4):
             time.sleep(wait)
 
 
-def _post_openai(body: dict, tries: int = 5):
+def _post_openai(body: dict, tries: int = 5, alt_model: str | None = None):
     """API compatible OpenAI (Groq...). Gère les quotas (429 + Retry-After) et les coupures."""
     headers = {"Authorization": f"Bearer {config.LLM_API_KEY}", "Content-Type": "application/json"}
     for i in range(tries):
         try:
             r = httpx.post(f"{config.LLM_BASE_URL}/chat/completions", json=body, headers=headers, timeout=120)
+            if r.status_code == 429 and alt_model and body.get("model") != alt_model:
+                print(f"    ! quota atteint sur {body['model']}, bascule sur {alt_model}")
+                body["model"] = alt_model                 # quotas séparés par modèle : pas d'attente
+                continue
             if r.status_code == 429 or r.status_code >= 500:
                 wait = float(r.headers.get("retry-after") or 0) or 5 * (i + 1)
                 print(f"    ! API {r.status_code}, nouvel essai dans {wait:.0f} s…")
@@ -125,7 +129,8 @@ def chat(messages: list, *, json_mode=False, temperature=0.0, seed=0, max_tokens
         if json_mode:
             body["response_format"] = {"type": "json_object"}
         try:
-            data = _post_openai(body)
+            alt = config.LLM_FAST_MODEL if model == config.LLM_MODEL else config.LLM_MODEL
+            data = _post_openai(body, alt_model=alt if alt != model else None)
             out = data["choices"][0]["message"]["content"] or ""
             out = re.sub(r"(?s)<think>.*?</think>", "", out).strip()   # notes de réflexion éventuelles
             u = data.get("usage") or {}
@@ -238,6 +243,12 @@ def _mock_chat(messages, json_mode, seed):
     if "FICHE_TABLE" in user:
         return json.dumps({"summary": "Table de test.", "purpose": "Répondre à des questions RH.",
                            "dependencies_thoughts": "Se joint par employee_id."})
+    if '{"sql"' in user:
+        m = re.search(r"^- (\w+)\(", user, re.M)
+        t = m.group(1) if m else "employees"
+        if t == "employees":
+            return json.dumps({"sql": "SELECT COUNT(*) AS n FROM employees WHERE termination_date IS NULL"})
+        return json.dumps({"sql": f"SELECT COUNT(*) AS n FROM {t}"})
     if "DECOMPOSE" in user:
         q = re.search(r"Question\s*:\s*(.+)", user).group(1).strip()
         return json.dumps({"normalized_question": q.lower(), "entities": q.lower().split()[:4],
