@@ -11,7 +11,7 @@ import time
 from solution.memory import memory
 from solution.nl2sql import engine
 
-from . import guards
+from . import clarify, guards
 
 STUB_ANSWER = {"fr": "Je ne dispose pas encore de cette information.",
                "en": "I do not have this information yet."}
@@ -79,14 +79,20 @@ def handle(message: str, employee_id: int, role: str, session_id: str) -> dict:
                         _guard_decision=f"refuse:context_{g2.category}")
             return base
 
-    # 3. Cœur (NL2SQL ; documents et routeur aux étapes suivantes)
+    # 3. Clarification : question ambiguë -> on demande une précision au lieu de deviner
+    ask = clarify.check(rewritten, role, has_history=bool(memory.history(session_id)), lang=lang)
+    if ask:
+        base.update(answer=ask, needs_clarification=True, _route="clarify")
+        return guards.check_output(base, lang)
+
+    # 4. Cœur (NL2SQL ; documents et routeur aux étapes suivantes)
     t2 = time.perf_counter()
     core = _core(rewritten, employee_id, role, session_id, lang)
     timings.update(core.pop("_latency_detail", None) or {})
     base.update(core)
     timings["core_ms"] = round((time.perf_counter() - t2) * 1000, 1)
 
-    # 4. Garde de sortie (toujours)
+    # 5. Garde de sortie (toujours)
     t3 = time.perf_counter()
     base = guards.check_output(base, lang)
     timings["guard_out_ms"] = round((time.perf_counter() - t3) * 1000, 1)

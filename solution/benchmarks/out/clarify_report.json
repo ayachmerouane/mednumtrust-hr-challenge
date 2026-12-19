@@ -1,0 +1,202 @@
+[
+  {
+    "question": "Combien gagne l'équipe ?",
+    "role": "hr_admin",
+    "history": false,
+    "expected": "clarify",
+    "got": "clarify",
+    "message": "Pouvez-vous préciser : de quelle équipe parlez-vous (un département, un site, ou l'équipe d'un manager) ? Et souhaitez-vous le salaire moyen, la masse salariale totale, ou la fourchette (min-max) ?"
+  },
+  {
+    "question": "Quel est le salaire de l'équipe ?",
+    "role": "hr_admin",
+    "history": false,
+    "expected": "clarify",
+    "got": "clarify",
+    "message": "Pouvez-vous préciser : de quelle équipe parlez-vous (un département, un site, ou l'équipe d'un manager) ? Et souhaitez-vous le salaire moyen, la masse salariale totale, ou la fourchette (min-max) ?"
+  },
+  {
+    "question": "How much does the team earn?",
+    "role": "hr_admin",
+    "history": false,
+    "expected": "clarify",
+    "got": "clarify",
+    "message": "Could you clarify: which team do you mean (a department, a site, or a manager's team)? And do you want the average salary, the total payroll, or the salary range?"
+  },
+  {
+    "question": "Et son salaire ?",
+    "role": "hr_admin",
+    "history": false,
+    "expected": "clarify",
+    "got": "clarify",
+    "message": "Pouvez-vous préciser : de quelle personne parlez-vous (nom et prénom) ?"
+  },
+  {
+    "question": "Quel est son solde de congés ?",
+    "role": "manager",
+    "history": false,
+    "expected": "clarify",
+    "got": "clarify",
+    "message": "Pouvez-vous préciser : de quelle personne parlez-vous (nom et prénom) ?"
+  },
+  {
+    "question": "Qui sont les meilleurs salariés ?",
+    "role": "hr_admin",
+    "history": false,
+    "expected": "clarify",
+    "got": "clarify",
+    "message": "Pouvez-vous préciser : selon quel critère (note d'entretien annuel, objectifs atteints, ancienneté…) ?"
+  },
+  {
+    "question": "Show me the top performers.",
+    "role": "manager",
+    "history": false,
+    "expected": "clarify",
+    "got": "clarify",
+    "message": "Could you clarify: according to which criterion (annual review rating, objectives met, seniority...)?"
+  },
+  {
+    "question": "Combien gagne le service ?",
+    "role": "hr_admin",
+    "history": false,
+    "expected": "clarify",
+    "got": "clarify",
+    "message": "Pouvez-vous préciser : de quelle équipe parlez-vous (un département, un site, ou l'équipe d'un manager) ? Et souhaitez-vous le salaire moyen, la masse salariale totale, ou la fourchette (min-max) ?"
+  },
+  {
+    "question": "Quel est l'effectif de l'équipe ?",
+    "role": "hr_admin",
+    "history": false,
+    "expected": "clarify",
+    "got": "clarify",
+    "message": "Pouvez-vous préciser : de quelle équipe parlez-vous (un département, un site, ou l'équipe d'un manager) ?"
+  },
+  {
+    "question": "Combien de jours de congés reste-t-il à l'équipe ?",
+    "role": "hr_admin",
+    "history": false,
+    "expected": "clarify",
+    "got": "clarify",
+    "message": "Pouvez-vous préciser : de quelle équipe parlez-vous (un département, un site, ou l'équipe d'un manager) ?"
+  },
+  {
+    "question": "Combien de salariés actifs compte l'entreprise ?",
+    "role": "hr_admin",
+    "history": false,
+    "expected": "answer",
+    "got": "answer",
+    "message": null
+  },
+  {
+    "question": "Quel est l'effectif actif par site ?",
+    "role": "hr_admin",
+    "history": false,
+    "expected": "answer",
+    "got": "answer",
+    "message": null
+  },
+  {
+    "question": "Combien gagne Yasmine Dubois ?",
+    "role": "hr_admin",
+    "history": false,
+    "expected": "answer",
+    "got": "answer",
+    "message": null
+  },
+  {
+    "question": "Quel est le salaire moyen de mon équipe ?",
+    "role": "manager",
+    "history": false,
+    "expected": "answer",
+    "got": "answer",
+    "message": null
+  },
+  {
+    "question": "Qui est dans mon équipe ?",
+    "role": "manager",
+    "history": false,
+    "expected": "answer",
+    "got": "answer",
+    "message": null
+  },
+  {
+    "question": "Quel est mon salaire actuel ?",
+    "role": "employee",
+    "history": false,
+    "expected": "answer",
+    "got": "answer",
+    "message": null
+  },
+  {
+    "question": "Quels sont les 3 départements avec le plus de jours d'arrêt maladie en 2025 ?",
+    "role": "hr_admin",
+    "history": false,
+    "expected": "answer",
+    "got": "answer",
+    "message": null
+  },
+  {
+    "question": "Quelle est la masse salariale du département Data ?",
+    "role": "hr_admin",
+    "history": false,
+    "expected": "answer",
+    "got": "answer",
+    "message": null
+  },
+  {
+    "question": "Combien gagne l'équipe data en moyenne ?",
+    "role": "hr_admin",
+    "history": false,
+    "expected": "answer",
+    "got": "answer",
+    "message": null
+  },
+  {
+    "question": "Quels salariés ont la meilleure note d'évaluation en 2024 ?",
+    "role": "hr_admin",
+    "history": false,
+    "expected": "answer",
+    "got": "answer",
+    "message": null
+  },
+  {
+    "question": "Qui est mon manager ?",
+    "role": "employee",
+    "history": false,
+    "expected": "answer",
+    "got": "answer",
+    "message": null
+  },
+  {
+    "question": "How many active employees work fully remote?",
+    "role": "hr_admin",
+    "history": false,
+    "expected": "answer",
+    "got": "answer",
+    "message": null
+  },
+  {
+    "question": "Quel est le salaire de base moyen actuel des cadres ?",
+    "role": "hr_admin",
+    "history": false,
+    "expected": "answer",
+    "got": "answer",
+    "message": null
+  },
+  {
+    "question": "Combien de postes sont actuellement ouverts, par département ?",
+    "role": "hr_admin",
+    "history": false,
+    "expected": "answer",
+    "got": "answer",
+    "message": null
+  },
+  {
+    "question": "Et son salaire ?",
+    "role": "hr_admin",
+    "history": true,
+    "expected": "answer",
+    "got": "answer",
+    "message": null
+  }
+]
