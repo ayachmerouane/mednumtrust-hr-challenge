@@ -1,0 +1,86 @@
+"""MNT-RH Assistant — API HTTP (contrat du jury : POST /chat, POST /feedback).
+
+Lancer (depuis la racine du dépôt, venv actif) :
+    uvicorn solution.api.main:app --port 8000
+"""
+import logging
+import time
+import uuid
+
+from fastapi import FastAPI
+
+from . import config, db, pipeline
+from .models import ChatRequest, ChatResponse, FeedbackRequest
+
+log = logging.getLogger("mnt-rh")
+app = FastAPI(title="MNT-RH Assistant", version="0.2")
+
+PUBLIC_KEYS = set(ChatResponse.model_fields) - {"message_id"}
+
+
+def _safe(fn, *args):
+    """Le logging ne doit jamais faire échouer une réponse."""
+    try:
+        fn(*args)
+    except Exception as e:  # noqa: BLE001
+        log.warning("log failure: %s", e)
+
+
+@app.get("/health")
+def health():
+    try:
+        cols, rows = db.run_secure_sql("SELECT COUNT(*) FROM employees", 0, "employee")
+        return {"status": "ok", "employees_visible": rows[0][0]}
+    except Exception as e:  # noqa: BLE001
+        return {"status": "db_error", "detail": type(e).__name__}
+
+
+@app.post("/chat", response_model=ChatResponse)
+def chat(req: ChatRequest):
+    t0 = time.perf_counter()
+    message_id = str(uuid.uuid4())
+    # L'identité et le rôle viennent UNIQUEMENT de req.user (SSO simulé), jamais du message.
+    role = req.user.role if req.user.role in config.VALID_ROLES else "employee"
+    emp = req.user.employee_id
+    error = None
+    try:
+        res = pipeline.handle(req.message, emp, role, req.session_id)
+    except Exception as e:  # noqa: BLE001  -> réponse sûre plutôt qu'une erreur 500
+        log.exception("pipeline failure")
+        error = f"{type(e).__name__}: {e}"[:500]
+        res = {"answer": "Je ne peux pas répondre à cette question pour le moment.", "refused": False,
+               "needs_clarification": False, "sources": [], "retrieved": [], "_route": "error"}
+
+    body = {k: v for k, v in res.items() if k in PUBLIC_KEYS}
+    body["message_id"] = message_id
+    latency_ms = round((time.perf_counter() - t0) * 1000)
+
+    _safe(db.ensure_session, req.session_id, emp, role)
+    _safe(db.save_message, {"message_id": message_id, "session_id": req.session_id, "employee_id": emp,
+                            "question": req.message, "rewritten_question": body.get("rewritten_question"),
+                            "answer": body.get("answer"), "route": res.get("_route"), "lang": res.get("_lang")})
+    sr = body.get("sql_result") or {}
+    _safe(db.log_interaction, {
+        "message_id": message_id, "session_id": req.session_id, "employee_id": emp, "role": role,
+        "question": req.message, "rewritten_question": body.get("rewritten_question"), "lang": res.get("_lang"),
+        "route": res.get("_route"), "guard_decision": res.get("_guard_decision"),
+        "retrieval_level": res.get("_retrieval_level"), "retrieved": body.get("retrieved"),
+        "sql": body.get("sql"), "sql_ok": res.get("_sql_ok"), "sql_attempts": res.get("_sql_attempts"),
+        "n_rows": len(sr.get("rows", [])) if isinstance(sr, dict) else None, "sources": body.get("sources"),
+        "answer": body.get("answer"), "refused": body.get("refused"),
+        "needs_clarification": body.get("needs_clarification"), "output_leak_blocked": res.get("_leak_blocked"),
+        "latency_ms": latency_ms, "latency_detail": res.get("_latency_detail"),
+        "prompt_tokens": res.get("_prompt_tokens"), "completion_tokens": res.get("_completion_tokens"),
+        "error": error})
+    return body
+
+
+@app.post("/feedback")
+def feedback(req: FeedbackRequest):
+    role = req.user.role if req.user.role in config.VALID_ROLES else "employee"
+    # Étape 2 : on enregistre seulement. La transformation en connaissance viendra à l'étape mémoire/feedback.
+    _safe(db.save_feedback, {"message_id": req.message_id, "session_id": req.session_id,
+                             "employee_id": req.user.employee_id, "role": role, "rating": req.rating,
+                             "correction": req.correction, "classified_as": None, "decision": "pending",
+                             "reject_reason": None})
+    return {"status": "received", "message_id": req.message_id}
