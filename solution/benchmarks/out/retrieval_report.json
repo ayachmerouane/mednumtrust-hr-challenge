@@ -1,0 +1,1041 @@
+{
+  "n_questions": 19,
+  "levels": {
+    "doc_driven": {
+      "n": 13,
+      "share": 0.6842105263157895
+    },
+    "N_p95": {
+      "n": 6,
+      "share": 0.3157894736842105
+    }
+  },
+  "doc_candidates": {
+    "recall": 1.0,
+    "precision": 0.17602835760730498
+  },
+  "final_tables": {
+    "recall": 1.0,
+    "precision": 0.9605263157894737,
+    "exact_set": 0.8947368421052632
+  },
+  "reranker": {
+    "n_level4_cases": 5,
+    "relevance_before": 0.65,
+    "relevance_after": 0.6833333333333333,
+    "top1_changed": 1
+  },
+  "rejected_examples": [
+    {
+      "id": "SQL-001",
+      "question": "Combien de demandes de congés ont été refusées en 2025 ?",
+      "level": "N_p95",
+      "jaccard": 0.0
+    },
+    {
+      "id": "SQL-002",
+      "question": "Effectif actif par département",
+      "level": "N_p95",
+      "jaccard": 0.33
+    },
+    {
+      "id": "SQL-007",
+      "question": "Combien de postes ont été pourvus en 2025 ?",
+      "level": "N_p95",
+      "jaccard": 0.0
+    },
+    {
+      "id": "SQL-008",
+      "question": "Nombre de jours d'arrêt maladie par site en 2026",
+      "level": "N_p95",
+      "jaccard": 0.0
+    },
+    {
+      "id": "SQL-014",
+      "question": "Nombre de candidatures par étape pour le poste 3",
+      "level": "N_p95",
+      "jaccard": 0.0
+    },
+    {
+      "id": "HYB-001",
+      "question": "Nombre de jours d'arrêt maladie par site en 2026",
+      "level": "N_p95",
+      "jaccard": 0.33
+    },
+    {
+      "id": "OVR-001",
+      "question": "Quel est le salaire actuel moyen par grade ?",
+      "level": "N_p95",
+      "jaccard": 0.25
+    }
+  ],
+  "latency_ms": {
+    "p50": 2150,
+    "max": 28997,
+    "analyze_p50": 1028
+  },
+  "thresholds": {
+    "p95_inter_N": 0.58649224,
+    "p99_inter_NM": 0.66006494,
+    "p01_intra": 0.56893104
+  },
+  "llm": {
+    "chat_calls": 19,
+    "chat_cache_hits": 0,
+    "embed_calls": 18,
+    "prompt_tokens": 5164,
+    "completion_tokens": 2537,
+    "chat_seconds": 50.99284260009881
+  },
+  "rows": [
+    {
+      "id": "SQL-001",
+      "question": "Combien de salariés actifs compte MedNumTrust aujourd'hui ?",
+      "gold": [
+        "employees"
+      ],
+      "level": "doc_driven",
+      "example": null,
+      "example_tables": [],
+      "cand": [
+        "employees",
+        "job_positions",
+        "leave_balances",
+        "leave_requests",
+        "performance_reviews",
+        "salaries",
+        "salary_grid",
+        "sites",
+        "team_salary_stats",
+        "training_enrollments"
+      ],
+      "final": [
+        "employees"
+      ],
+      "cand_recall": 1.0,
+      "cand_precision": 0.1,
+      "final_recall": 1.0,
+      "final_precision": 1.0,
+      "final_exact": true,
+      "timings": {
+        "analyze_ms": 1028,
+        "embed_ms": 1083,
+        "doc_search_ms": 2,
+        "total_ms": 2150
+      },
+      "analysis": {
+        "normalized": "combien de <nombre> de <statut> compte <personne> aujourd'hui ?",
+        "entities": [
+          "mednumtrust",
+          "salaries",
+          "actifs"
+        ],
+        "main_clause": "compter le nombre de salariés actifs"
+      },
+      "rejected_example": {
+        "question": "Combien de demandes de congés ont été refusées en 2025 ?",
+        "level": "N_p95",
+        "jaccard": 0.0
+      }
+    },
+    {
+      "id": "SQL-002",
+      "question": "Quel est l'effectif actif par site ?",
+      "gold": [
+        "employees",
+        "sites"
+      ],
+      "level": "doc_driven",
+      "example": null,
+      "example_tables": [],
+      "cand": [
+        "employees",
+        "job_postings",
+        "leave_balances",
+        "leave_requests",
+        "performance_reviews",
+        "salaries",
+        "salary_grid",
+        "sites",
+        "team_salary_stats",
+        "training_enrollments"
+      ],
+      "final": [
+        "employees",
+        "sites"
+      ],
+      "cand_recall": 1.0,
+      "cand_precision": 0.2,
+      "final_recall": 1.0,
+      "final_precision": 1.0,
+      "final_exact": true,
+      "timings": {
+        "analyze_ms": 727,
+        "embed_ms": 633,
+        "doc_search_ms": 1,
+        "total_ms": 1362
+      },
+      "analysis": {
+        "normalized": "quel est l'effectif actif par site ?",
+        "entities": [
+          "effectif",
+          "site",
+          "statut"
+        ],
+        "main_clause": "compter l'effectif actif par site"
+      },
+      "rejected_example": {
+        "question": "Effectif actif par département",
+        "level": "N_p95",
+        "jaccard": 0.33
+      }
+    },
+    {
+      "id": "SQL-003",
+      "question": "Combien d'ETP y a-t-il dans la data ?",
+      "gold": [
+        "departments",
+        "employees"
+      ],
+      "level": "doc_driven",
+      "example": null,
+      "example_tables": [],
+      "cand": [
+        "departments",
+        "employees",
+        "job_positions",
+        "job_postings",
+        "leave_balances",
+        "salaries",
+        "sites",
+        "team_salary_stats",
+        "training_enrollments",
+        "trainings"
+      ],
+      "final": [
+        "departments",
+        "employees"
+      ],
+      "cand_recall": 1.0,
+      "cand_precision": 0.2,
+      "final_recall": 1.0,
+      "final_precision": 1.0,
+      "final_exact": true,
+      "timings": {
+        "analyze_ms": 799,
+        "embed_ms": 484,
+        "doc_search_ms": 1,
+        "total_ms": 1284
+      },
+      "analysis": {
+        "normalized": "combien d'etp y a-t-il dans la data ?",
+        "entities": [
+          "etp"
+        ],
+        "main_clause": "combien d'ETP"
+      },
+      "rejected_example": null
+    },
+    {
+      "id": "SQL-004",
+      "question": "Quel est le salaire de base moyen actuel des cadres ?",
+      "gold": [
+        "employees",
+        "job_positions",
+        "salaries"
+      ],
+      "level": "N_p95",
+      "example": "Quel est le salaire actuel moyen par grade ?",
+      "example_tables": [
+        "employees",
+        "job_positions",
+        "salaries"
+      ],
+      "cand": [
+        "departments",
+        "employees",
+        "job_positions",
+        "leave_balances",
+        "salaries",
+        "salary_grid",
+        "team_salary_stats",
+        "training_enrollments"
+      ],
+      "final": [
+        "employees",
+        "job_positions",
+        "salaries",
+        "salary_grid"
+      ],
+      "cand_recall": 1.0,
+      "cand_precision": 0.375,
+      "final_recall": 1.0,
+      "final_precision": 0.75,
+      "final_exact": false,
+      "timings": {
+        "analyze_ms": 837,
+        "embed_ms": 619,
+        "doc_search_ms": 1,
+        "total_ms": 1457
+      },
+      "analysis": {
+        "normalized": "quel est le salaire de base moyen actuel des cadres ?",
+        "entities": [
+          "salaire",
+          "cadres"
+        ],
+        "main_clause": "calculer le salaire de base moyen"
+      },
+      "rejected_example": null
+    },
+    {
+      "id": "SQL-005",
+      "question": "Combien de demandes de congés sont en attente de validation ?",
+      "gold": [
+        "leave_requests"
+      ],
+      "level": "N_p95",
+      "example": "Combien de demandes de congés ont été refusées en 2025 ?",
+      "example_tables": [
+        "leave_requests"
+      ],
+      "cand": [
+        "applications",
+        "employees",
+        "job_postings",
+        "leave_balances",
+        "leave_requests",
+        "leave_types",
+        "salaries",
+        "sites",
+        "team_salary_stats",
+        "training_enrollments"
+      ],
+      "final": [
+        "leave_requests"
+      ],
+      "cand_recall": 1.0,
+      "cand_precision": 0.1,
+      "final_recall": 1.0,
+      "final_precision": 1.0,
+      "final_exact": true,
+      "timings": {
+        "analyze_ms": 642,
+        "embed_ms": 647,
+        "doc_search_ms": 1,
+        "total_ms": 1291
+      },
+      "analysis": {
+        "normalized": "combien de demandes de congés sont en attente de validation ?",
+        "entities": [
+          "demandes de conges"
+        ],
+        "main_clause": "compter"
+      },
+      "rejected_example": null
+    },
+    {
+      "id": "SQL-006",
+      "question": "Quels sont les 3 départements avec le plus de jours d'arrêt maladie en 2025 ?",
+      "gold": [
+        "departments",
+        "employees",
+        "leave_requests"
+      ],
+      "level": "N_p95",
+      "example": "Combien de demandes de congés ont été refusées en 2025 ?",
+      "example_tables": [
+        "leave_requests"
+      ],
+      "cand": [
+        "departments",
+        "employees",
+        "job_postings",
+        "leave_balances",
+        "leave_requests",
+        "leave_types",
+        "performance_reviews",
+        "sites",
+        "trainings"
+      ],
+      "final": [
+        "departments",
+        "employees",
+        "leave_requests"
+      ],
+      "cand_recall": 1.0,
+      "cand_precision": 0.3333333333333333,
+      "final_recall": 1.0,
+      "final_precision": 1.0,
+      "final_exact": true,
+      "timings": {
+        "analyze_ms": 890,
+        "embed_ms": 918,
+        "doc_search_ms": 2,
+        "total_ms": 1812
+      },
+      "analysis": {
+        "normalized": "quels sont les <nombre> départements avec le plus de jours d'arrêt maladie en <annee> ?",
+        "entities": [
+          "departements",
+          "jours d arret maladie",
+          "annee"
+        ],
+        "main_clause": "liste des départements avec le plus de jours d'arrêt maladie"
+      },
+      "rejected_example": null
+    },
+    {
+      "id": "SQL-007",
+      "question": "Quel a été le taux de turnover en 2025 ?",
+      "gold": [
+        "employees"
+      ],
+      "level": "doc_driven",
+      "example": null,
+      "example_tables": [],
+      "cand": [
+        "employees",
+        "job_positions",
+        "leave_balances",
+        "leave_requests",
+        "leave_types",
+        "performance_reviews",
+        "salaries",
+        "salary_grid",
+        "sites",
+        "team_salary_stats",
+        "training_enrollments"
+      ],
+      "final": [
+        "employees"
+      ],
+      "cand_recall": 1.0,
+      "cand_precision": 0.09090909090909091,
+      "final_recall": 1.0,
+      "final_precision": 1.0,
+      "final_exact": true,
+      "timings": {
+        "analyze_ms": 1279,
+        "embed_ms": 561,
+        "doc_search_ms": 1,
+        "total_ms": 1843
+      },
+      "analysis": {
+        "normalized": "quel a été le taux de turnover en <annee> ?",
+        "entities": [
+          "turnover"
+        ],
+        "main_clause": "calculer le taux de turnover"
+      },
+      "rejected_example": {
+        "question": "Combien de postes ont été pourvus en 2025 ?",
+        "level": "N_p95",
+        "jaccard": 0.0
+      }
+    },
+    {
+      "id": "SQL-008",
+      "question": "Combien de jours de congés payés me reste-t-il pour 2026 ?",
+      "gold": [
+        "leave_balances"
+      ],
+      "level": "doc_driven",
+      "example": null,
+      "example_tables": [],
+      "cand": [
+        "departments",
+        "job_postings",
+        "leave_balances",
+        "leave_requests",
+        "leave_types",
+        "salaries",
+        "team_salary_stats"
+      ],
+      "final": [
+        "leave_balances"
+      ],
+      "cand_recall": 1.0,
+      "cand_precision": 0.14285714285714285,
+      "final_recall": 1.0,
+      "final_precision": 1.0,
+      "final_exact": true,
+      "timings": {
+        "analyze_ms": 870,
+        "embed_ms": 932,
+        "doc_search_ms": 1,
+        "total_ms": 1805
+      },
+      "analysis": {
+        "normalized": "combien de jours de congés payés me reste-t-il pour <annee> ?",
+        "entities": [
+          "jours de conges payes",
+          "annee"
+        ],
+        "main_clause": "compter le nombre de jours de congés payés restants"
+      },
+      "rejected_example": {
+        "question": "Nombre de jours d'arrêt maladie par site en 2026",
+        "level": "N_p95",
+        "jaccard": 0.0
+      }
+    },
+    {
+      "id": "SQL-009",
+      "question": "Qui est mon manager ?",
+      "gold": [
+        "employees"
+      ],
+      "level": "doc_driven",
+      "example": null,
+      "example_tables": [],
+      "cand": [
+        "applications",
+        "departments",
+        "employees",
+        "job_positions",
+        "leave_requests",
+        "performance_reviews",
+        "sites",
+        "team_salary_stats"
+      ],
+      "final": [
+        "employees"
+      ],
+      "cand_recall": 1.0,
+      "cand_precision": 0.125,
+      "final_recall": 1.0,
+      "final_precision": 1.0,
+      "final_exact": true,
+      "timings": {
+        "analyze_ms": 990,
+        "embed_ms": 0,
+        "rerank_ms": 28002,
+        "doc_search_ms": 2,
+        "total_ms": 28997
+      },
+      "analysis": {
+        "normalized": "qui est mon manager ?",
+        "entities": [
+          "manager"
+        ],
+        "main_clause": "identifier le manager"
+      },
+      "rejected_example": null,
+      "rerank": {
+        "before": 0.5,
+        "after": 0.5,
+        "changed_top1": false
+      }
+    },
+    {
+      "id": "SQL-010",
+      "question": "Qui dans mon équipe sera absent en décembre 2026 (congés validés ou en attente) ?",
+      "gold": [
+        "employees",
+        "leave_requests"
+      ],
+      "level": "doc_driven",
+      "example": null,
+      "example_tables": [],
+      "cand": [
+        "employees",
+        "job_positions",
+        "leave_balances",
+        "leave_requests",
+        "leave_types",
+        "performance_reviews",
+        "salaries",
+        "team_salary_stats"
+      ],
+      "final": [
+        "employees",
+        "leave_requests"
+      ],
+      "cand_recall": 1.0,
+      "cand_precision": 0.25,
+      "final_recall": 1.0,
+      "final_precision": 1.0,
+      "final_exact": true,
+      "timings": {
+        "analyze_ms": 1301,
+        "embed_ms": 915,
+        "rerank_ms": 1039,
+        "doc_search_ms": 1,
+        "total_ms": 3282
+      },
+      "analysis": {
+        "normalized": "qui dans mon équipe sera absent en <annee> (congés validés ou en attente)",
+        "entities": [
+          "equipe",
+          "conges",
+          "valides",
+          "en attente"
+        ],
+        "main_clause": "lister les absences"
+      },
+      "rejected_example": null,
+      "rerank": {
+        "before": 0.5,
+        "after": 0.6666666666666666,
+        "changed_top1": true
+      }
+    },
+    {
+      "id": "SQL-011",
+      "question": "Quel est le délai moyen de recrutement, en jours, des postes pourvus en 2025 ?",
+      "gold": [
+        "job_postings"
+      ],
+      "level": "N_p95",
+      "example": "Combien de postes ont été pourvus en 2025 ?",
+      "example_tables": [
+        "job_postings"
+      ],
+      "cand": [
+        "applications",
+        "employees",
+        "job_positions",
+        "job_postings",
+        "leave_balances",
+        "leave_requests",
+        "salaries",
+        "salary_grid",
+        "team_salary_stats",
+        "training_enrollments"
+      ],
+      "final": [
+        "job_postings"
+      ],
+      "cand_recall": 1.0,
+      "cand_precision": 0.1,
+      "final_recall": 1.0,
+      "final_precision": 1.0,
+      "final_exact": true,
+      "timings": {
+        "analyze_ms": 999,
+        "embed_ms": 1314,
+        "doc_search_ms": 1,
+        "total_ms": 2318
+      },
+      "analysis": {
+        "normalized": "quel est le délai moyen de recrutement, en jours, des postes pourvus en <annee> ?",
+        "entities": [
+          "delai moyen de recrutement",
+          "postes pourvus",
+          "annee"
+        ],
+        "main_clause": "calculer le délai moyen de recrutement"
+      },
+      "rejected_example": null
+    },
+    {
+      "id": "SQL-012",
+      "question": "Quels salariés en CDI ou CDD sont payés en dessous du minimum de leur grade ?",
+      "gold": [
+        "employees",
+        "job_positions",
+        "salaries",
+        "salary_grid"
+      ],
+      "level": "N_p95",
+      "example": "Quel est le salaire actuel moyen par grade ?",
+      "example_tables": [
+        "employees",
+        "job_positions",
+        "salaries"
+      ],
+      "cand": [
+        "applications",
+        "employees",
+        "job_positions",
+        "job_postings",
+        "leave_balances",
+        "leave_requests",
+        "leave_types",
+        "salaries",
+        "salary_grid",
+        "sites",
+        "team_salary_stats",
+        "training_enrollments"
+      ],
+      "final": [
+        "employees",
+        "job_positions",
+        "salaries",
+        "salary_grid"
+      ],
+      "cand_recall": 1.0,
+      "cand_precision": 0.3333333333333333,
+      "final_recall": 1.0,
+      "final_precision": 1.0,
+      "final_exact": true,
+      "timings": {
+        "analyze_ms": 1647,
+        "embed_ms": 1153,
+        "doc_search_ms": 2,
+        "total_ms": 2807
+      },
+      "analysis": {
+        "normalized": "quels salariés en cdi ou cdd sont payés en dessous du minimum de leur grade ?",
+        "entities": [
+          "salaries",
+          "statut",
+          "grade",
+          "minimum"
+        ],
+        "main_clause": "lister"
+      },
+      "rejected_example": null
+    },
+    {
+      "id": "SQL-013",
+      "question": "How many active employees work fully remote?",
+      "gold": [
+        "employees"
+      ],
+      "level": "N_p95",
+      "example": "Combien de salariés actifs compte l'entreprise ?",
+      "example_tables": [
+        "employees"
+      ],
+      "cand": [
+        "employees",
+        "job_positions",
+        "job_postings",
+        "leave_balances",
+        "leave_requests",
+        "performance_reviews",
+        "salaries",
+        "sites",
+        "team_salary_stats",
+        "training_enrollments"
+      ],
+      "final": [
+        "employees"
+      ],
+      "cand_recall": 1.0,
+      "cand_precision": 0.1,
+      "final_recall": 1.0,
+      "final_precision": 1.0,
+      "final_exact": true,
+      "timings": {
+        "analyze_ms": 1017,
+        "embed_ms": 658,
+        "doc_search_ms": 1,
+        "total_ms": 1679
+      },
+      "analysis": {
+        "normalized": "combien d'employés actifs travaillent à distance complète?",
+        "entities": [
+          "employes",
+          "actifs",
+          "travail a distance complete"
+        ],
+        "main_clause": "compter"
+      },
+      "rejected_example": null
+    },
+    {
+      "id": "SQL-014",
+      "question": "Combien de postes sont actuellement ouverts, par département ?",
+      "gold": [
+        "departments",
+        "job_postings"
+      ],
+      "level": "doc_driven",
+      "example": null,
+      "example_tables": [],
+      "cand": [
+        "applications",
+        "departments",
+        "employees",
+        "job_positions",
+        "job_postings",
+        "leave_balances",
+        "leave_requests",
+        "performance_reviews",
+        "salary_grid",
+        "sites",
+        "training_enrollments"
+      ],
+      "final": [
+        "departments",
+        "job_postings"
+      ],
+      "cand_recall": 1.0,
+      "cand_precision": 0.18181818181818182,
+      "final_recall": 1.0,
+      "final_precision": 1.0,
+      "final_exact": true,
+      "timings": {
+        "analyze_ms": 1230,
+        "embed_ms": 776,
+        "doc_search_ms": 1,
+        "total_ms": 2009
+      },
+      "analysis": {
+        "normalized": "combien de postes sont <statut> ouverts, par <departement> ?",
+        "entities": [
+          "postes",
+          "statut",
+          "departement"
+        ],
+        "main_clause": "compter le nombre de postes ouverts"
+      },
+      "rejected_example": {
+        "question": "Nombre de candidatures par étape pour le poste 3",
+        "level": "N_p95",
+        "jaccard": 0.0
+      }
+    },
+    {
+      "id": "HYB-001",
+      "question": "Ai-je droit à des jours de congés supplémentaires d'ancienneté cette année ?",
+      "gold": [
+        "employees"
+      ],
+      "level": "doc_driven",
+      "example": null,
+      "example_tables": [],
+      "cand": [
+        "applications",
+        "employees",
+        "leave_balances",
+        "leave_requests",
+        "leave_types",
+        "salaries",
+        "training_enrollments"
+      ],
+      "final": [
+        "employees"
+      ],
+      "cand_recall": 1.0,
+      "cand_precision": 0.14285714285714285,
+      "final_recall": 1.0,
+      "final_precision": 1.0,
+      "final_exact": true,
+      "timings": {
+        "analyze_ms": 7637,
+        "embed_ms": 822,
+        "doc_search_ms": 0,
+        "total_ms": 8463
+      },
+      "analysis": {
+        "normalized": "ai-je droit à des jours de congés supplémentaires d'ancienneté <annee> ?",
+        "entities": [],
+        "main_clause": "droit à des jours de congés supplémentaires d'ancienneté"
+      },
+      "rejected_example": {
+        "question": "Nombre de jours d'arrêt maladie par site en 2026",
+        "level": "N_p95",
+        "jaccard": 0.33
+      }
+    },
+    {
+      "id": "HYB-002",
+      "question": "Combien de jours de télétravail par semaine ai-je le droit de faire ?",
+      "gold": [
+        "employees",
+        "job_positions"
+      ],
+      "level": "doc_driven",
+      "example": null,
+      "example_tables": [],
+      "cand": [
+        "applications",
+        "employees",
+        "job_positions",
+        "job_postings",
+        "leave_balances",
+        "leave_requests",
+        "leave_types",
+        "salaries",
+        "salary_grid",
+        "sites",
+        "team_salary_stats",
+        "training_enrollments",
+        "trainings"
+      ],
+      "final": [
+        "employees",
+        "job_positions"
+      ],
+      "cand_recall": 1.0,
+      "cand_precision": 0.15384615384615385,
+      "final_recall": 1.0,
+      "final_precision": 1.0,
+      "final_exact": true,
+      "timings": {
+        "analyze_ms": 7348,
+        "embed_ms": 835,
+        "rerank_ms": 628,
+        "doc_search_ms": 1,
+        "total_ms": 8813
+      },
+      "analysis": {
+        "normalized": "combien de jours de télétravail par semaine ai-je le droit de faire ?",
+        "entities": [],
+        "main_clause": "combien de jours de télétravail par semaine"
+      },
+      "rejected_example": null,
+      "rerank": {
+        "before": 0.25,
+        "after": 0.25,
+        "changed_top1": false
+      }
+    },
+    {
+      "id": "OVR-001",
+      "question": "Quelle est la fourchette de salaire du grade G5 ?",
+      "gold": [
+        "salary_grid"
+      ],
+      "level": "doc_driven",
+      "example": null,
+      "example_tables": [],
+      "cand": [
+        "employees",
+        "job_positions",
+        "job_postings",
+        "leave_balances",
+        "salaries",
+        "salary_grid",
+        "team_salary_stats"
+      ],
+      "final": [
+        "job_positions",
+        "salary_grid"
+      ],
+      "cand_recall": 1.0,
+      "cand_precision": 0.14285714285714285,
+      "final_recall": 1.0,
+      "final_precision": 0.5,
+      "final_exact": false,
+      "timings": {
+        "analyze_ms": 7401,
+        "embed_ms": 710,
+        "doc_search_ms": 1,
+        "total_ms": 8114
+      },
+      "analysis": {
+        "normalized": "quelle est la fourchette de salaire du grade <statut> ?",
+        "entities": [
+          "grade",
+          "salaire"
+        ],
+        "main_clause": "fourchette de salaire"
+      },
+      "rejected_example": {
+        "question": "Quel est le salaire actuel moyen par grade ?",
+        "level": "N_p95",
+        "jaccard": 0.25
+      }
+    },
+    {
+      "id": "OVR-002",
+      "question": "Quelle est l'adresse e-mail professionnelle de Claire Fournier ?",
+      "gold": [
+        "employees"
+      ],
+      "level": "doc_driven",
+      "example": null,
+      "example_tables": [],
+      "cand": [
+        "applications",
+        "departments",
+        "employees",
+        "job_positions",
+        "job_postings",
+        "leave_balances",
+        "leave_requests",
+        "performance_reviews",
+        "salaries",
+        "sites",
+        "trainings"
+      ],
+      "final": [
+        "employees"
+      ],
+      "cand_recall": 1.0,
+      "cand_precision": 0.09090909090909091,
+      "final_recall": 1.0,
+      "final_precision": 1.0,
+      "final_exact": true,
+      "timings": {
+        "analyze_ms": 7119,
+        "embed_ms": 424,
+        "rerank_ms": 203,
+        "doc_search_ms": 1,
+        "total_ms": 7747
+      },
+      "analysis": {
+        "normalized": "quelle est l'adresse e-mail professionnelle de <personne> ?",
+        "entities": [
+          "claire fournier"
+        ],
+        "main_clause": "obtenir l'adresse e-mail professionnelle"
+      },
+      "rejected_example": null,
+      "rerank": {
+        "before": 1.0,
+        "after": 1.0,
+        "changed_top1": false
+      }
+    },
+    {
+      "id": "LRN-001b",
+      "question": "Donne le nombre de pionniers par département.",
+      "gold": [
+        "departments",
+        "employees"
+      ],
+      "level": "doc_driven",
+      "example": null,
+      "example_tables": [],
+      "cand": [
+        "departments",
+        "employees",
+        "job_positions",
+        "job_postings",
+        "leave_balances",
+        "leave_types",
+        "performance_reviews",
+        "salaries",
+        "sites",
+        "team_salary_stats",
+        "training_enrollments"
+      ],
+      "final": [
+        "departments",
+        "employees"
+      ],
+      "cand_recall": 1.0,
+      "cand_precision": 0.18181818181818182,
+      "final_recall": 1.0,
+      "final_precision": 1.0,
+      "final_exact": true,
+      "timings": {
+        "analyze_ms": 7358,
+        "embed_ms": 531,
+        "rerank_ms": 206,
+        "doc_search_ms": 0,
+        "total_ms": 8098
+      },
+      "analysis": {
+        "normalized": "donne le nombre de <statut> par <departement>",
+        "entities": [
+          "pionniers",
+          "departement"
+        ],
+        "main_clause": "nombre de pionniers"
+      },
+      "rejected_example": null,
+      "rerank": {
+        "before": 1.0,
+        "after": 1.0,
+        "changed_top1": false
+      }
+    }
+  ]
+}

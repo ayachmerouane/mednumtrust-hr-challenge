@@ -2,7 +2,8 @@
 
     from solution.common.llm import chat_json, chat, embed
 
-- chat / chat_json : qwen2.5:7b (texte ou JSON forcé par Ollama)
+- chat / chat_json : API compatible OpenAI (Groq) si LLM_API_KEY est défini, sinon qwen2.5:7b via Ollama ;
+                     repli automatique sur Ollama si l'API reste indisponible
 - embed            : bge-m3 -> vecteurs 1024 normalisés (similarité = produit scalaire)
 - Cache disque des réponses (solution/.cache/llm.jsonl) : un script interrompu
   reprend là où il s'est arrêté, et une relance est instantanée.
@@ -72,6 +73,28 @@ def _post(path: str, body: dict, tries: int = 4):
             time.sleep(wait)
 
 
+def _post_openai(body: dict, tries: int = 5):
+    """API compatible OpenAI (Groq...). Gère les quotas (429 + Retry-After) et les coupures."""
+    headers = {"Authorization": f"Bearer {config.LLM_API_KEY}", "Content-Type": "application/json"}
+    for i in range(tries):
+        try:
+            r = httpx.post(f"{config.LLM_BASE_URL}/chat/completions", json=body, headers=headers, timeout=120)
+            if r.status_code == 429 or r.status_code >= 500:
+                wait = float(r.headers.get("retry-after") or 0) or 5 * (i + 1)
+                print(f"    ! API {r.status_code}, nouvel essai dans {wait:.0f} s…")
+                time.sleep(min(wait, 60))
+                continue
+            if r.status_code == 400 and "json" in r.text.lower():
+                return {"choices": [{"message": {"content": ""}}]}     # JSON refusé : chat_json réessaiera
+            if r.status_code >= 400:                                   # message exact de l'API (modèle inconnu...)
+                raise RuntimeError(f"API LLM {r.status_code} : {r.text[:300]}")
+            return r.json()
+        except httpx.TransportError as e:
+            print(f"    ! API injoignable ({type(e).__name__}), nouvel essai…")
+            time.sleep(3 * (i + 1))
+    raise RuntimeError("API LLM indisponible")
+
+
 def unload(model: str):
     """Décharge un modèle de la mémoire d'Ollama (libère la RAM avant d'en charger un autre)."""
     if MOCK:
@@ -93,6 +116,25 @@ def chat(messages: list, *, json_mode=False, temperature=0.0, seed=0, max_tokens
     t0 = time.perf_counter()
     if MOCK:
         out = _mock_chat(messages, json_mode, seed)
+    elif config.LLM_BACKEND == "openai" and model in (config.LLM_MODEL, config.LLM_FAST_MODEL):
+        body = {"model": model, "messages": messages, "temperature": temperature, "max_tokens": max_tokens,
+                "seed": seed}
+        if "gpt-oss" in model:                 # modèle qui raisonne : effort faible + place pour le raisonnement
+            body["reasoning_effort"] = os.getenv("LLM_REASONING_EFFORT", "low")
+            body["max_tokens"] = max_tokens + int(os.getenv("LLM_REASONING_TOKENS", "600"))
+        if json_mode:
+            body["response_format"] = {"type": "json_object"}
+        try:
+            data = _post_openai(body)
+            out = data["choices"][0]["message"]["content"] or ""
+            out = re.sub(r"(?s)<think>.*?</think>", "", out).strip()   # notes de réflexion éventuelles
+            u = data.get("usage") or {}
+            STATS["prompt_tokens"] += u.get("prompt_tokens", 0)
+            STATS["completion_tokens"] += u.get("completion_tokens", 0)
+        except RuntimeError as e:
+            print(f"    ! {e}\n    ! repli sur Ollama local (lent)")
+            return chat(messages, json_mode=json_mode, temperature=temperature, seed=seed, max_tokens=max_tokens,
+                        model=config.OLLAMA_LLM_MODEL, use_cache=use_cache)
     else:
         body = {"model": model, "messages": messages, "stream": False, "keep_alive": "30m",
                 "options": {"temperature": temperature, "seed": seed, "num_predict": max_tokens, "num_ctx": 4096}}
