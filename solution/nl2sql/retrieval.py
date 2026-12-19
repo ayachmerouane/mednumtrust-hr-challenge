@@ -98,6 +98,14 @@ def _j(v):
 _kb = None
 
 
+def load_glossary():
+    try:
+        with db.app_conn() as con:
+            return con.execute("SELECT term, definition, sql_hint FROM nl2sql.glossary WHERE status = 'active'").fetchall()
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def get_kb(reload=False) -> KB:
     global _kb
     if _kb is None or reload:
@@ -289,7 +297,11 @@ def retrieve(question: str, refine_tables: bool | None = None, use_reranker: boo
     for t in linked["tables"]:
         reasons.setdefault(t, []).append("value_link")
         scores.setdefault(t, 0.9)
-    # glossaire (termes appris par feedback) et règles applicables
+    # glossaire (termes appris par feedback) : relu à chaque question -> un terme appris ou retiré
+    # est pris en compte immédiatement, dans toutes les sessions et tous les processus
+    fresh = load_glossary()
+    if fresh is not None:              # liste vide = glossaire vidé (≠ base injoignable, qui renvoie None)
+        kb.glossary = fresh
     r.glossary = [g for g in kb.glossary if text_norm(g[0]) in qn or text_norm(g[0]).rstrip("s") in qn]
     if r.example:
         for t in r.example["data_sources"].get("tables", []):

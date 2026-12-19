@@ -59,6 +59,8 @@ def build_prompt(question: str, r, kb, role: str) -> str:
               "(absences, congés, départs, recrutements, formations d'une année), compte TOUS les salariés concernés, "
               "y compris ceux partis depuis.",
               "Si la question demande « les N premiers / les N plus... », utilise ORDER BY ... LIMIT N.",
+              "N'ajoute JAMAIS de filtre (année, période, site, statut...) que la question ne demande pas, même si "
+              "l'exemple en contient un : sans période précisée, compte toutes les dates.",
               "Pour compter par groupe (« par département », « par site »...), n'affiche que les groupes concernés : "
               "jointure interne (JOIN), pas de LEFT JOIN ni de lignes à zéro, sauf si la question demande tous les groupes.",
               'Réponds en JSON : {"sql": "SELECT ..."}']

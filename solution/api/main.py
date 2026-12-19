@@ -99,9 +99,12 @@ def chat(req: ChatRequest):
 @app.post("/feedback")
 def feedback(req: FeedbackRequest):
     role = req.user.role if req.user.role in config.VALID_ROLES else "employee"
-    # Étape 2 : on enregistre seulement. La transformation en connaissance viendra à l'étape mémoire/feedback.
-    _safe(db.save_feedback, {"message_id": req.message_id, "session_id": req.session_id,
-                             "employee_id": req.user.employee_id, "role": role, "rating": req.rating,
-                             "correction": req.correction, "classified_as": None, "decision": "pending",
-                             "reject_reason": None})
-    return {"status": "received", "message_id": req.message_id}
+    # Feedback -> connaissance (glossaire / règle), avec anti-empoisonnement et politique de confiance par rôle
+    try:
+        from solution.memory.feedback import process_feedback
+        out = process_feedback(req.message_id, req.session_id, req.user.employee_id, role, req.rating,
+                               req.correction)
+    except Exception as e:  # noqa: BLE001 - un feedback ne doit jamais faire échouer l'API
+        log.exception("feedback failure")
+        out = {"status": "received", "decision": "error", "reason": type(e).__name__}
+    return {"message_id": req.message_id, **out}

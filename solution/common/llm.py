@@ -243,6 +243,17 @@ def _mock_chat(messages, json_mode, seed):
     if "FICHE_TABLE" in user:
         return json.dumps({"summary": "Table de test.", "purpose": "Répondre à des questions RH.",
                            "dependencies_thoughts": "Se joint par employee_id."})
+    if "Nouvelle question" in user:
+        prev = re.findall(r"^- (.+)$", user, re.M)
+        new = re.search(r"Nouvelle question : (.+)", user).group(1)
+        if prev and new.lower().startswith(("et ", "and ")):
+            return json.dumps({"question": f"{prev[-1].rstrip(' ?')} — {new[3:]}"})
+        return json.dumps({"question": new})
+    if "Classe la correction" in user:
+        if "pionnier" in user.lower():
+            return json.dumps({"type": "glossary", "term": "Pionnier", "definition": "salarié embauché avant 2018",
+                               "sql_hint": "hire_date < '2018-01-01' AND termination_date IS NULL"})
+        return json.dumps({"type": "none"})
     if '{"sql"' in user:
         m = re.search(r"^- (\w+)\(", user, re.M)
         t = m.group(1) if m else "employees"
