@@ -1,0 +1,641 @@
+[
+  {
+    "question": "Combien de salariés actifs compte l'entreprise ?",
+    "sql": "SELECT COUNT(*) AS headcount FROM employees WHERE termination_date IS NULL;",
+    "normalized": "combien de salariés actifs <nombre> ?",
+    "entities": [
+      "salaries",
+      "actifs",
+      "entreprise"
+    ],
+    "main_clause": "combien de salariés actifs",
+    "details": "WHERE termination_date IS NULL",
+    "paraphrases": [
+      "quelle est le nombre total de salariés encore en poste dans l'entreprise ?",
+      "combien de personnes travaillent encore pour l'entreprise ?",
+      "how many active employees does the company have?",
+      "quelle est la taille de l'effectif actif de l'entreprise ?"
+    ],
+    "data_sources": {
+      "tables": [
+        "employees"
+      ],
+      "columns": [
+        "termination_date"
+      ]
+    },
+    "operations": [
+      "count",
+      "filter"
+    ]
+  },
+  {
+    "question": "Effectif actif par département",
+    "sql": "SELECT d.name, COUNT(*) AS headcount FROM employees e JOIN departments d ON d.department_id = e.department_id WHERE e.termination_date IS NULL GROUP BY d.name ORDER BY headcount DESC;",
+    "normalized": "effectif actif par département",
+    "entities": [
+      "effectif actif",
+      "departement",
+      "employes",
+      "terminaison_date"
+    ],
+    "main_clause": "effectif actif",
+    "details": "par département, où e.termination_date IS NULL, GROUP BY d.name, ORDER BY headcount DESC",
+    "paraphrases": [
+      "effectif actif par département",
+      "effectif actif par département, trié par ordre décroissant",
+      "effectif actif par département, sans date de fin d'emploi",
+      "Active headcount by department, ordered by headcount in descending order"
+    ],
+    "data_sources": {
+      "tables": [
+        "departments",
+        "employees"
+      ],
+      "columns": [
+        "department_id",
+        "headcount",
+        "name",
+        "termination_date"
+      ]
+    },
+    "operations": [
+      "count",
+      "filter",
+      "group_by",
+      "join",
+      "order_by"
+    ]
+  },
+  {
+    "question": "How many FTE do we have in Lyon?",
+    "sql": "SELECT SUM(e.fte) AS fte FROM employees e JOIN sites s ON s.site_id = e.site_id WHERE e.termination_date IS NULL AND s.city = 'Lyon';",
+    "normalized": "combien de fte avons-nous à <ville> ?",
+    "entities": [
+      "fte",
+      "lyon",
+      "employees",
+      "sites",
+      "termination_date",
+      "site_id",
+      "city"
+    ],
+    "main_clause": "combien de fte",
+    "details": "{'filters': ['e.termination_date IS NULL', \"s.city = 'Lyon'\"], 'joins': ['employees e JOIN sites s ON s.site_id = e.site_id']}",
+    "paraphrases": [
+      "Combien de personnes à temps plein avons-nous à Lyon ?",
+      "Quel est le nombre total de FTE à Lyon ?",
+      "Combien de FTE travaillent-ils à Lyon ?",
+      "What is the total number of FTE in Lyon?"
+    ],
+    "data_sources": {
+      "tables": [
+        "employees",
+        "sites"
+      ],
+      "columns": [
+        "city",
+        "fte",
+        "site_id",
+        "termination_date"
+      ]
+    },
+    "operations": [
+      "filter",
+      "join",
+      "sum"
+    ]
+  },
+  {
+    "question": "Quel est le salaire actuel moyen par grade ?",
+    "sql": "WITH cur AS (SELECT s.employee_id, s.base_salary FROM salaries s WHERE s.effective_date = (SELECT MAX(s2.effective_date) FROM salaries s2 WHERE s2.employee_id = s.employee_id AND s2.effective_date <= '2026-12-01')) SELECT p.grade, ROUND(AVG(cur.base_salary), 0) AS avg_salary FROM cur JOIN employees e ON e.employee_id = cur.employee_id JOIN job_positions p ON p.position_id = e.position_id WHERE e.termination_date IS NULL AND e.contract_type IN ('CDI','CDD') GROUP BY p.grade ORDER BY p.grade;",
+    "normalized": "quelle est la moyenne salariale actuelle par grade ?",
+    "entities": [
+      "salaire",
+      "grade",
+      "employe",
+      "date"
+    ],
+    "main_clause": "la moyenne salariale par grade",
+    "details": "par grade, basé sur le salaire le plus récent avant la date '2026-12-01', où l'employé est toujours en poste et a un contrat CDI ou CDD",
+    "paraphrases": [
+      "Quelle est la moyenne des salaires actuels par grade des employés toujours en poste avec un contrat à durée indéterminée ou à durée déterminée ?",
+      "Quelle est la moyenne des salaires actuels par grade des employés toujours en poste avec un contrat à durée indéterminée ou à durée déterminée ?",
+      "Quelle est la moyenne des salaires actuels par grade des employés toujours en poste avec un contrat à durée indéterminée ou à durée déterminée ?",
+      "What is the current average salary by grade for employees still employed with a full-time or temporary contract?"
+    ],
+    "data_sources": {
+      "tables": [
+        "employees",
+        "job_positions",
+        "salaries"
+      ],
+      "columns": [
+        "base_salary",
+        "contract_type",
+        "effective_date",
+        "employee_id",
+        "grade",
+        "position_id",
+        "termination_date"
+      ]
+    },
+    "operations": [
+      "avg",
+      "cte",
+      "filter",
+      "group_by",
+      "join",
+      "latest_record",
+      "max",
+      "order_by",
+      "round",
+      "subquery"
+    ]
+  },
+  {
+    "question": "Liste des salariés de l'équipe de Emma Ouali",
+    "sql": "SELECT e.first_name, e.last_name FROM employees e JOIN employees m ON m.employee_id = e.manager_id WHERE m.first_name = 'Emma' AND m.last_name = 'Ouali' AND e.termination_date IS NULL;",
+    "normalized": "liste des salariés de l'équipe de <personne>",
+    "entities": [
+      "salaries",
+      "equipe",
+      "emma ouali"
+    ],
+    "main_clause": "liste des salariés",
+    "details": "de l'équipe de Emma Ouali",
+    "paraphrases": [
+      "donnez-moi la liste des employés qui font partie de l'équipe de Emma Ouali",
+      "give me a list of employees who are part of Emma Ouali's team",
+      "montrez-moi la liste des salariés qui sont dans l'équipe de Emma Ouali",
+      "show me the list of employees in Emma Ouali's team"
+    ],
+    "data_sources": {
+      "tables": [
+        "employees"
+      ],
+      "columns": [
+        "employee_id",
+        "first_name",
+        "last_name",
+        "manager_id",
+        "termination_date"
+      ]
+    },
+    "operations": [
+      "filter",
+      "join"
+    ]
+  },
+  {
+    "question": "Combien de demandes de congés ont été refusées en 2025 ?",
+    "sql": "SELECT COUNT(*) FROM leave_requests WHERE status = 'rejected' AND start_date BETWEEN '2025-01-01' AND '2025-12-31';",
+    "normalized": "combien de demandes de congés ont été <statut> en <annee> ?",
+    "entities": [
+      "demandes de conges",
+      "statut",
+      "annee"
+    ],
+    "main_clause": "combien de demandes de congés ont été <statut>",
+    "details": "{'annee': '2025', 'statut': 'refusées'}",
+    "paraphrases": [
+      "Combien de demandes de congés ont été rejetées en 2025 ?",
+      "Combien de congés ont été refusés en 2025 ?",
+      "Combien de congés ont été rejetés en 2025 ?",
+      "How many leave requests were rejected in 2025?"
+    ],
+    "data_sources": {
+      "tables": [
+        "leave_requests"
+      ],
+      "columns": [
+        "start_date",
+        "status"
+      ]
+    },
+    "operations": [
+      "count",
+      "date_range",
+      "filter"
+    ]
+  },
+  {
+    "question": "Nombre de jours d'arrêt maladie par site en 2026",
+    "sql": "SELECT s.name, SUM(l.working_days) AS sick_days FROM leave_requests l JOIN employees e ON e.employee_id = l.employee_id JOIN sites s ON s.site_id = e.site_id WHERE l.leave_type_code = 'MAL' AND l.status = 'approved' AND l.start_date BETWEEN '2026-01-01' AND '2026-12-31' GROUP BY s.name;",
+    "normalized": "nombre de jours <annee> par <site> en <annee>",
+    "entities": [
+      "jours",
+      "arret maladie",
+      "site",
+      "2026"
+    ],
+    "main_clause": "nombre de jours",
+    "details": "{'filtres': ['2026', 'arrêt maladie', 'approuvé'], 'regroupements': ['par site']}",
+    "paraphrases": [
+      "combien de jours d'arrêt maladie par site en 2026 ?",
+      "quelle est le nombre de jours d'arrêt maladie par site en 2026 ?",
+      "2026, combien de jours d'arrêt maladie par site ?",
+      "how many sick days by site in 2026?"
+    ],
+    "data_sources": {
+      "tables": [
+        "employees",
+        "leave_requests",
+        "sites"
+      ],
+      "columns": [
+        "employee_id",
+        "leave_type_code",
+        "name",
+        "site_id",
+        "start_date",
+        "status",
+        "working_days"
+      ]
+    },
+    "operations": [
+      "date_range",
+      "filter",
+      "group_by",
+      "join",
+      "sum"
+    ]
+  },
+  {
+    "question": "Solde de RTT restant en 2026 pour le salarié MNT-0043",
+    "sql": "SELECT b.accrued_days + b.carried_over_days - b.taken_days AS remaining FROM leave_balances b JOIN employees e ON e.employee_id = b.employee_id WHERE e.employee_code = 'MNT-0043' AND b.year = 2026 AND b.leave_type_code = 'RTT';",
+    "normalized": "solde de rtt restant en <annee> pour le salarié <code_salarie>",
+    "entities": [
+      "solde",
+      "rtt",
+      "2026",
+      "salarie",
+      "mnt 0043"
+    ],
+    "main_clause": "solde de rtt restant",
+    "details": "2026, MNT-0043",
+    "paraphrases": [
+      "Quel est le solde de RTT restant pour le salarié MNT-0043 en 2026 ?",
+      "Combien de RTT reste-t-il au salarié MNT-0043 en 2026 ?",
+      "Calculez le solde de RTT restant pour le salarié MNT-0043 en 2026.",
+      "What is the remaining RTT balance for employee MNT-0043 in 2026?"
+    ],
+    "data_sources": {
+      "tables": [
+        "employees",
+        "leave_balances"
+      ],
+      "columns": [
+        "accrued_days",
+        "carried_over_days",
+        "employee_code",
+        "employee_id",
+        "leave_type_code",
+        "taken_days",
+        "year"
+      ]
+    },
+    "operations": [
+      "arithmetic",
+      "filter",
+      "join"
+    ]
+  },
+  {
+    "question": "Quelles formations obligatoires existent ?",
+    "sql": "SELECT title, duration_hours FROM trainings WHERE mandatory = 1;",
+    "normalized": "quelles formations <nombre> existent ?",
+    "entities": [
+      "formations",
+      "obligatoires"
+    ],
+    "main_clause": "formations",
+    "details": "mandatory = 1",
+    "paraphrases": [
+      "quelle formation obligatoire existe ?",
+      "quelles sont les formations obligatoires ?",
+      "y a-t-il des formations obligatoires ?",
+      "Which mandatory trainings exist?"
+    ],
+    "data_sources": {
+      "tables": [
+        "trainings"
+      ],
+      "columns": [
+        "duration_hours",
+        "mandatory",
+        "title"
+      ]
+    },
+    "operations": [
+      "filter"
+    ]
+  },
+  {
+    "question": "Nombre d'inscrits par formation pour 2026",
+    "sql": "SELECT t.title, COUNT(*) AS enrolled FROM training_enrollments te JOIN trainings t ON t.training_id = te.training_id WHERE te.session_date BETWEEN '2026-01-01' AND '2026-12-31' AND te.status <> 'cancelled' GROUP BY t.title ORDER BY enrolled DESC;",
+    "normalized": "nombre d'inscrits par formation pour <annee>",
+    "entities": [
+      "formation",
+      "inscrits"
+    ],
+    "main_clause": "nombre d'inscrits par formation",
+    "details": "pour l'année <annee>",
+    "paraphrases": [
+      "combien d'inscrits y a-t-il par formation en 2026 ?",
+      "quelle est la distribution des inscrits par formation en 2026 ?",
+      "comptage des inscrits par formation pour l'année 2026",
+      "count of enrollments by training for the year 2026"
+    ],
+    "data_sources": {
+      "tables": [
+        "training_enrollments",
+        "trainings"
+      ],
+      "columns": [
+        "enrolled",
+        "session_date",
+        "status",
+        "title",
+        "training_id"
+      ]
+    },
+    "operations": [
+      "count",
+      "date_range",
+      "filter",
+      "group_by",
+      "join",
+      "order_by"
+    ]
+  },
+  {
+    "question": "Note moyenne des entretiens annuels 2024 par département",
+    "sql": "SELECT d.name, ROUND(AVG(r.rating), 2) AS avg_rating FROM performance_reviews r JOIN employees e ON e.employee_id = r.employee_id JOIN departments d ON d.department_id = e.department_id WHERE r.review_year = 2024 GROUP BY d.name;",
+    "normalized": "note moyenne des entretiens annuels <annee> par <departement>",
+    "entities": [
+      "note moyenne",
+      "entretiens annuels",
+      "2024",
+      "departement"
+    ],
+    "main_clause": "note moyenne des entretiens annuels",
+    "details": "2024, par département",
+    "paraphrases": [
+      "note moyenne des entretiens annuels de l'année 2024 par département",
+      "moyenne des notes des entretiens annuels 2024 par département",
+      "note moyenne des entretiens annuels 2024 par département",
+      "average annual review ratings for 2024 by department"
+    ],
+    "data_sources": {
+      "tables": [
+        "departments",
+        "employees",
+        "performance_reviews"
+      ],
+      "columns": [
+        "department_id",
+        "employee_id",
+        "name",
+        "rating",
+        "review_year"
+      ]
+    },
+    "operations": [
+      "avg",
+      "filter",
+      "group_by",
+      "join",
+      "round"
+    ]
+  },
+  {
+    "question": "Combien de postes ont été pourvus en 2025 ?",
+    "sql": "SELECT COUNT(*) FROM job_postings WHERE status = 'filled' AND close_date BETWEEN '2025-01-01' AND '2025-12-31';",
+    "normalized": "combien de postes ont été pourvus en <annee> ?",
+    "entities": [
+      "postes",
+      "pourvus",
+      "2025"
+    ],
+    "main_clause": "combien de postes ont été pourvus",
+    "details": "en 2025",
+    "paraphrases": [
+      "Combien de postes ont été emplis en 2025 ?",
+      "Quel est le nombre de postes pourvus en 2025 ?",
+      "Combien de postes ont été remplis en 2025 ?",
+      "How many positions were filled in 2025?"
+    ],
+    "data_sources": {
+      "tables": [
+        "job_postings"
+      ],
+      "columns": [
+        "close_date",
+        "status"
+      ]
+    },
+    "operations": [
+      "count",
+      "date_range",
+      "filter"
+    ]
+  },
+  {
+    "question": "Nombre de candidatures par étape pour le poste 3",
+    "sql": "SELECT stage, COUNT(*) FROM applications WHERE posting_id = 3 GROUP BY stage;",
+    "normalized": "nombre de candidatures par étape pour le poste <nombre>",
+    "entities": [
+      "candidatures",
+      "etape",
+      "poste"
+    ],
+    "main_clause": "nombre de candidatures",
+    "details": "par étape pour le poste <nombre>",
+    "paraphrases": [
+      "combien de candidatures par étape pour le poste 3",
+      "how many applications per stage for post 3",
+      "quelle est le nombre de candidatures par étape pour le poste 3",
+      "count the number of applications per stage for post 3"
+    ],
+    "data_sources": {
+      "tables": [
+        "applications"
+      ],
+      "columns": [
+        "posting_id",
+        "stage"
+      ]
+    },
+    "operations": [
+      "count",
+      "filter",
+      "group_by"
+    ]
+  },
+  {
+    "question": "Qui sont les responsables de département ?",
+    "sql": "SELECT d.name AS department, e.first_name, e.last_name FROM departments d JOIN employees e ON e.employee_id = d.head_employee_id;",
+    "normalized": "qui sont les responsables de <departement> ?",
+    "entities": [
+      "responsables",
+      "departement"
+    ],
+    "main_clause": "les responsables de département",
+    "details": "aucun filtre, regroupement, tri ou période",
+    "paraphrases": [
+      "quelle est la liste des personnes en charge des départements ?",
+      "qui dirige les différents départements de l'entreprise ?",
+      "qui sont les chefs de département ?",
+      "Who are the department heads ?"
+    ],
+    "data_sources": {
+      "tables": [
+        "departments",
+        "employees"
+      ],
+      "columns": [
+        "employee_id",
+        "first_name",
+        "head_employee_id",
+        "last_name",
+        "name"
+      ]
+    },
+    "operations": [
+      "join"
+    ]
+  },
+  {
+    "question": "Départs par motif en 2024",
+    "sql": "SELECT termination_reason, COUNT(*) FROM employees WHERE termination_date BETWEEN '2024-01-01' AND '2024-12-31' GROUP BY termination_reason;",
+    "normalized": "départs par motif en <annee>",
+    "entities": [
+      "departs",
+      "motif",
+      "2024"
+    ],
+    "main_clause": "départs",
+    "details": "{'filtres': ['2024-01-01', '2024-12-31'], 'regroupements': ['motif']}",
+    "paraphrases": [
+      "comptage des départs par motif en 2024",
+      "quels sont les motifs des départs en 2024 ?",
+      "répartition des départs par motif en 2024",
+      "Departures by reason in 2024"
+    ],
+    "data_sources": {
+      "tables": [
+        "employees"
+      ],
+      "columns": [
+        "termination_date",
+        "termination_reason"
+      ]
+    },
+    "operations": [
+      "count",
+      "date_range",
+      "filter",
+      "group_by"
+    ]
+  },
+  {
+    "question": "Effectif au 1er janvier 2025",
+    "sql": "SELECT COUNT(*) FROM employees WHERE hire_date <= '2025-01-01' AND (termination_date IS NULL OR termination_date > '2025-01-01');",
+    "normalized": "effectif au <annee>-01-01",
+    "entities": [
+      "employees",
+      "hire_date",
+      "termination_date"
+    ],
+    "main_clause": "effectif",
+    "details": "WHERE hire_date <= <annee>-01-01 AND (termination_date IS NULL OR termination_date > <annee>-01-01)",
+    "paraphrases": [
+      "effectif des employés le 1er janvier <annee>",
+      "effectif au 1er jan <annee>",
+      "effectif des employés le 1/1/<annee>",
+      "Employee count on January 1st, <annee>"
+    ],
+    "data_sources": {
+      "tables": [
+        "employees"
+      ],
+      "columns": [
+        "hire_date",
+        "termination_date"
+      ]
+    },
+    "operations": [
+      "count",
+      "filter"
+    ]
+  },
+  {
+    "question": "Répartition des contrats des salariés actifs",
+    "sql": "SELECT contract_type, COUNT(*) FROM employees WHERE termination_date IS NULL GROUP BY contract_type;",
+    "normalized": "répartition des contrats des salariés actifs",
+    "entities": [
+      "contrats",
+      "salaries",
+      "actifs"
+    ],
+    "main_clause": "répartition des contrats",
+    "details": "salariés actifs",
+    "paraphrases": [
+      "répartition des types de contrats pour les employés encore en poste",
+      "quels sont les types de contrats des employés qui n'ont pas encore quitté l'entreprise ?",
+      "répartition des contrats des employés qui ne sont pas encore licenciés",
+      "What is the distribution of contracts among active employees?"
+    ],
+    "data_sources": {
+      "tables": [
+        "employees"
+      ],
+      "columns": [
+        "contract_type",
+        "termination_date"
+      ]
+    },
+    "operations": [
+      "count",
+      "filter",
+      "group_by"
+    ]
+  },
+  {
+    "question": "Historique de salaire de MNT-0100",
+    "sql": "SELECT s.effective_date, s.base_salary, s.change_reason FROM salaries s JOIN employees e ON e.employee_id = s.employee_id WHERE e.employee_code = 'MNT-0100' ORDER BY s.effective_date;",
+    "normalized": "historique de salaire de <code_salarie>",
+    "entities": [
+      "salaire",
+      "employees",
+      "salaries"
+    ],
+    "main_clause": "historique de salaire",
+    "details": "employee_code = 'MNT-0100', effective_date, base_salary, change_reason",
+    "paraphrases": [
+      "historique des salaires de MNT-0100",
+      "l'historique des salaires de MNT-0100",
+      "l'historique des salaires pour MNT-0100",
+      "history of salary for MNT-0100"
+    ],
+    "data_sources": {
+      "tables": [
+        "employees",
+        "salaries"
+      ],
+      "columns": [
+        "base_salary",
+        "change_reason",
+        "effective_date",
+        "employee_code",
+        "employee_id"
+      ]
+    },
+    "operations": [
+      "filter",
+      "join",
+      "order_by"
+    ]
+  }
+]

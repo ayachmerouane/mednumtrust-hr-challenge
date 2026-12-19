@@ -12,7 +12,7 @@ DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://chatbot_ro:change_me@loca
 # Rôle applicatif : écrit dans kb / nl2sql / app (logs, mémoire, feedback)
 APP_DATABASE_URL = os.getenv("APP_DATABASE_URL", "postgresql://chatbot_app:change_me_app@localhost:5432/mednumtrust")
 
-OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
+OLLAMA_URL = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434")
 LLM_MODEL = os.getenv("LLM_MODEL", "qwen2.5:7b")
 VLM_MODEL = os.getenv("VLM_MODEL", "qwen2.5vl:7b")
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL") or "bge-m3"

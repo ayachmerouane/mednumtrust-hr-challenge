@@ -1,0 +1,205 @@
+"""Client Ollama commun (LLM + embeddings), partagé par NL2SQL, RAG et l'ingestion.
+
+    from solution.common.llm import chat_json, chat, embed
+
+- chat / chat_json : qwen2.5:7b (texte ou JSON forcé par Ollama)
+- embed            : bge-m3 -> vecteurs 1024 normalisés (similarité = produit scalaire)
+- Cache disque des réponses (solution/.cache/llm.jsonl) : un script interrompu
+  reprend là où il s'est arrêté, et une relance est instantanée.
+- MNT_LLM_MOCK=1 : faux LLM / faux embeddings déterministes (tests sans Ollama).
+"""
+import hashlib
+import json
+import os
+import re
+import threading
+import time
+from pathlib import Path
+
+import httpx
+import numpy as np
+
+from solution.api import config
+
+CACHE_FILE = Path(__file__).resolve().parents[1] / ".cache" / "llm.jsonl"
+MOCK = os.getenv("MNT_LLM_MOCK") == "1"
+_lock = threading.Lock()
+_cache: dict | None = None
+STATS = {"chat_calls": 0, "chat_cache_hits": 0, "embed_calls": 0, "prompt_tokens": 0, "completion_tokens": 0,
+         "chat_seconds": 0.0}
+
+
+# --------------------------------------------------------------------------- cache
+def _key(*parts) -> str:
+    return hashlib.sha256(json.dumps(parts, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+
+
+def _load_cache() -> dict:
+    global _cache
+    if _cache is None:
+        _cache = {}
+        if CACHE_FILE.exists():
+            for line in CACHE_FILE.read_text(encoding="utf-8").splitlines():
+                try:
+                    o = json.loads(line)
+                    _cache[o["k"]] = o["v"]
+                except (json.JSONDecodeError, KeyError):
+                    pass
+    return _cache
+
+
+def _save(k, v):
+    with _lock:
+        CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
+        with CACHE_FILE.open("a", encoding="utf-8") as f:
+            f.write(json.dumps({"k": k, "v": v}, ensure_ascii=False) + "\n")
+        _load_cache()[k] = v
+
+
+# --------------------------------------------------------------------------- HTTP robuste
+def _post(path: str, body: dict, tries: int = 4):
+    """POST vers Ollama avec nouvel essai si la connexion est coupée (redémarrage, manque de mémoire)."""
+    for i in range(tries):
+        try:
+            r = httpx.post(f"{config.OLLAMA_URL}{path}", json=body, timeout=600)
+            r.raise_for_status()
+            return r.json()
+        except (httpx.TransportError, httpx.HTTPStatusError) as e:
+            if i == tries - 1:
+                raise
+            wait = 10 * (i + 1)
+            print(f"    ! Ollama indisponible ({type(e).__name__}), nouvel essai dans {wait} s…")
+            time.sleep(wait)
+
+
+def unload(model: str):
+    """Décharge un modèle de la mémoire d'Ollama (libère la RAM avant d'en charger un autre)."""
+    if MOCK:
+        return
+    try:
+        httpx.post(f"{config.OLLAMA_URL}/api/generate", json={"model": model, "keep_alive": 0}, timeout=60)
+    except httpx.HTTPError:
+        pass
+
+
+# --------------------------------------------------------------------------- chat
+def chat(messages: list, *, json_mode=False, temperature=0.0, seed=0, max_tokens=600,
+         model=None, use_cache=True) -> str:
+    model = model or config.LLM_MODEL
+    k = _key("chat", model, messages, json_mode, temperature, seed, max_tokens)
+    if use_cache and k in _load_cache():
+        STATS["chat_cache_hits"] += 1
+        return _load_cache()[k]
+    t0 = time.perf_counter()
+    if MOCK:
+        out = _mock_chat(messages, json_mode, seed)
+    else:
+        body = {"model": model, "messages": messages, "stream": False, "keep_alive": "30m",
+                "options": {"temperature": temperature, "seed": seed, "num_predict": max_tokens, "num_ctx": 4096}}
+        if json_mode:
+            body["format"] = "json"
+        data = _post("/api/chat", body)
+        out = data["message"]["content"]
+        STATS["prompt_tokens"] += data.get("prompt_eval_count", 0)
+        STATS["completion_tokens"] += data.get("eval_count", 0)
+    STATS["chat_calls"] += 1
+    STATS["chat_seconds"] += time.perf_counter() - t0
+    if use_cache:
+        _save(k, out)
+    return out
+
+
+def _parse_json(txt: str):
+    try:
+        return json.loads(txt)
+    except json.JSONDecodeError:
+        m = re.search(r"\{.*\}", txt or "", re.S)
+        if m:
+            try:
+                return json.loads(m.group(0))
+            except json.JSONDecodeError:
+                return None
+    return None
+
+
+def chat_json(messages: list, retries: int = 2, **kw) -> dict:
+    """Comme chat, mais renvoie un dict. Si le JSON est invalide (souvent : réponse coupée par la
+    limite de tokens), on réessaie avec une limite doublée et une autre graine. Jamais d'exception :
+    au pire on renvoie {} et l'appelant applique sa valeur par défaut."""
+    max_tokens = kw.pop("max_tokens", 600)
+    seed = kw.pop("seed", 0)
+    for i in range(retries + 1):
+        out = _parse_json(chat(messages, json_mode=True, max_tokens=max_tokens * (2 ** i), seed=seed + 100 * i, **kw))
+        if isinstance(out, dict):
+            return out
+        STATS["json_retries"] = STATS.get("json_retries", 0) + 1
+    return {}
+
+
+# --------------------------------------------------------------------------- embeddings
+def embed(texts: list[str], model=None, batch=8) -> np.ndarray:
+    """Matrice (n, 1024) de vecteurs normalisés L2."""
+    model = model or config.EMBEDDING_MODEL
+    out = [None] * len(texts)
+    todo = []
+    for i, t in enumerate(texts):
+        k = _key("embed", model, t)
+        if k in _load_cache():
+            out[i] = _load_cache()[k]
+        else:
+            todo.append(i)
+    for s in range(0, len(todo), batch):
+        idx = todo[s:s + batch]
+        chunk = [texts[i] for i in idx]
+        if MOCK:
+            vecs = [_mock_embed(t) for t in chunk]
+        else:
+            vecs = _post("/api/embed", {"model": model, "input": chunk, "keep_alive": "30m"})["embeddings"]
+        STATS["embed_calls"] += 1
+        for i, v in zip(idx, vecs):
+            v = [round(float(x), 6) for x in v]
+            out[i] = v
+            _save(_key("embed", model, texts[i]), v)
+    m = np.array(out, dtype=np.float32)
+    return m / np.clip(np.linalg.norm(m, axis=1, keepdims=True), 1e-9, None)
+
+
+def to_pg(vec) -> str:
+    """Vecteur -> littéral pgvector '[...]'."""
+    return "[" + ",".join(f"{float(x):.6f}" for x in vec) + "]"
+
+
+def from_pg(s) -> np.ndarray:
+    if isinstance(s, str):
+        return np.array(json.loads(s), dtype=np.float32)
+    return np.asarray(s, dtype=np.float32)
+
+
+# --------------------------------------------------------------------------- mode test sans Ollama
+def _mock_embed(text: str, dim=1024):
+    v = np.zeros(dim, dtype=np.float32)
+    words = re.findall(r"\w+", text.lower())
+    for w in words + [a + b for a, b in zip(words, words[1:])]:
+        v[int(hashlib.md5(w.encode()).hexdigest(), 16) % dim] += 1.0
+    return (v / (np.linalg.norm(v) or 1)).tolist()
+
+
+def _mock_chat(messages, json_mode, seed):
+    user = messages[-1]["content"]
+    if not json_mode:
+        return "réponse de test"
+    if "ENTITES" in user:
+        words = re.findall(r"[a-zA-Zéèàç_]{4,}", user)[:40]
+        rnd = np.random.default_rng(seed)
+        picked = rnd.choice(words, size=min(10, len(words)), replace=False).tolist() if words else []
+        return json.dumps({"entities": picked})
+    if "FICHE_TABLE" in user:
+        return json.dumps({"summary": "Table de test.", "purpose": "Répondre à des questions RH.",
+                           "dependencies_thoughts": "Se joint par employee_id."})
+    if "DECOMPOSE" in user:
+        q = re.search(r"Question\s*:\s*(.+)", user).group(1).strip()
+        return json.dumps({"normalized_question": q.lower(), "entities": q.lower().split()[:4],
+                           "main_clause": q.lower(), "details": "",
+                           "paraphrases": [q + " ?", "Dis-moi : " + q, "Je voudrais savoir " + q.lower(),
+                                           "Please tell me: " + q]})
+    return "{}"
