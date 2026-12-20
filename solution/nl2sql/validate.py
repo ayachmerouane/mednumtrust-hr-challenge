@@ -68,6 +68,9 @@ def _validate(sql: str, allowed: set, role: str) -> str:
     tree = trees[0]
     if not isinstance(tree, (exp.Select, exp.Union, exp.Intersect, exp.Except)):
         raise SQLRejected("seules les requêtes de lecture (SELECT) sont autorisées")
+    if not list(tree.find_all(exp.Table)):
+        # SELECT 'texte' / SELECT 25 : le LLM « répond » sans lire la base -> ce n'est pas une donnée RH
+        raise SQLRejected("NO_TABLE : la requête ne lit aucune table (question hors base RH)")
     for node in tree.walk():
         node = node[0] if isinstance(node, tuple) else node
         if isinstance(node, FORBIDDEN_NODES):

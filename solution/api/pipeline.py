@@ -20,6 +20,7 @@ STUB_ANSWER = {"fr": "Je ne dispose pas de cette information.",
 # et me() : uniquement ses propres données, jamais employee_private ni de colonnes sensibles.
 PROFILE_SQL = f"""SELECT e.hire_date,
        CAST(EXTRACT(YEAR FROM age(CAST('{config.REFERENCE_DATE}' AS DATE), e.hire_date)) AS INTEGER) AS anciennete_annees,
+       CAST(EXTRACT(YEAR FROM age(CAST('{config.REFERENCE_DATE[:4]}-01-01' AS DATE), e.hire_date)) AS INTEGER) AS anciennete_1er_janvier,
        e.contract_type, e.work_mode, e.fte, p.title AS poste, p.job_family, p.grade,
        CASE WHEN p.grade >= 'G5' THEN 'Cadre' ELSE 'Non-cadre' END AS statut,
        s.city AS site, d.name AS departement
@@ -31,6 +32,7 @@ WHERE e.employee_id = me()"""
 
 FACT_LABELS = {"hire_date": "Date d'embauche dans l'entreprise (pas forcément l'arrivée dans le poste actuel)",
                "anciennete_annees": f"Ancienneté au {config.REFERENCE_DATE} (années complètes)",
+               "anciennete_1er_janvier": f"Ancienneté au 1er janvier {config.REFERENCE_DATE[:4]} (années complètes)",
                "contract_type": "Type de contrat", "work_mode": "Mode de travail", "fte": "Temps de travail (ETP)",
                "poste": "Poste", "job_family": "Famille de métiers", "grade": "Grade", "statut": "Statut",
                "site": "Site", "departement": "Département"}
@@ -66,6 +68,9 @@ def _core(question: str, employee_id: int, role: str, session_id: str, lang: str
     Ne renvoie jamais de HTML ni de secret : la garde de sortie repasse derrière."""
     base = {"sql": None, "sql_result": None, "sources": [], "retrieved": []}
     r = router.route(question)
+    if r.name == "sql_then_doc":                     # les règles ne tranchent pas : arbitrage LLM rapide
+        decided = router.arbitrate(question)
+        r = router.Route(decided if decided != "sql" else "sql_then_doc", f"llm:{decided}|{r.reason}")
     trace = [r.name]
 
     def sql_result(res):

@@ -73,57 +73,106 @@ def _post(path: str, body: dict, tries: int = 4):
             time.sleep(wait)
 
 
-_EXHAUSTED: dict[str, float] = {}       # modèle -> heure (time.time) jusqu'à laquelle son quota est épuisé
+_EXHAUSTED: dict[str, float] = {}       # "url|modèle" -> heure jusqu'à laquelle son quota est épuisé
 MAX_WAIT = float(os.getenv("LLM_MAX_WAIT", "10"))   # au-delà, on n'attend pas : on change de modèle
+REQ_TIMEOUT = float(os.getenv("LLM_TIMEOUT", "20"))  # délai max d'une requête (une réponse normale : 1 à 5 s)
 
 
-def _model_chain(first: str) -> list[str]:
-    """Modèle demandé, puis les autres modèles Groq (quotas séparés par modèle)."""
-    extra = [m.strip() for m in os.getenv("LLM_EXTRA_MODELS", "llama-3.3-70b-versatile,qwen/qwen3-32b").split(",")]
-    chain = []
-    for m in [first, config.LLM_MODEL, config.LLM_FAST_MODEL, *extra]:
-        if m and m not in chain:
-            chain.append(m)
+def _providers() -> list[tuple[str, str, list[str]]]:
+    """Fournisseurs gratuits compatibles OpenAI, dans l'ordre : (url, clé, modèles).
+    1 = Groq (LLM_*), puis LLM2_* et LLM3_* (ex. Google Gemini) s'ils sont renseignés dans .env."""
+    out = []
+    groq_extra = [m.strip() for m in os.getenv("LLM_EXTRA_MODELS", "").split(",") if m.strip()]
+    if config.LLM_API_KEY:
+        out.append((config.LLM_BASE_URL, config.LLM_API_KEY, [config.LLM_MODEL, config.LLM_FAST_MODEL, *groq_extra]))
+    for n in ("2", "3"):
+        url, key = os.getenv(f"LLM{n}_BASE_URL", "").rstrip("/"), os.getenv(f"LLM{n}_API_KEY", "")
+        models = [m.strip() for m in os.getenv(f"LLM{n}_MODELS", "").split(",") if m.strip()]
+        if url and key and models:
+            out.append((url, key, models))
+    return out
+
+
+def _model_chain(first: str) -> list[tuple[str, str, str]]:
+    """(url, clé, modèle) : le modèle demandé d'abord, puis tous les autres modèles de tous les fournisseurs."""
+    chain, seen = [], set()
+    provs = _providers()
+    for url, key, models in provs:                       # le modèle demandé, chez le 1er fournisseur qui l'a
+        if first in models:
+            chain.append((url, key, first)); seen.add((url, first)); break
+    for url, key, models in provs:
+        for m in models:
+            if (url, m) not in seen:
+                chain.append((url, key, m)); seen.add((url, m))
     return chain
 
 
 def _post_openai(body: dict, tries: int = 3):
-    """API compatible OpenAI (Groq). Sur quota (429) : bascule IMMÉDIATE sur le modèle suivant de la chaîne
-    (un modèle épuisé est mis de côté jusqu'à la fin de son Retry-After). Jamais d'attente > LLM_MAX_WAIT s."""
-    headers = {"Authorization": f"Bearer {config.LLM_API_KEY}", "Content-Type": "application/json"}
-    for model in _model_chain(body["model"]):
-        if _EXHAUSTED.get(model, 0) > time.time():
+    """API compatible OpenAI (Groq, Gemini...). Sur quota (429) : bascule IMMÉDIATE sur le modèle suivant
+    de la chaîne (un modèle épuisé est mis de côté jusqu'à la fin de son Retry-After)."""
+    chain = _model_chain(body["model"])
+    for url, key, model in chain:
+        tag = f"{url}|{model}"
+        if _EXHAUSTED.get(tag, 0) > time.time():
             continue
-        b = _body_for(body, model)
+        headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+        b = _body_for(body, model, groq=(url == config.LLM_BASE_URL))
         for i in range(tries):
             try:
-                r = httpx.post(f"{config.LLM_BASE_URL}/chat/completions", json=b, headers=headers, timeout=60)
+                r = httpx.post(f"{url}/chat/completions", json=b, headers=headers, timeout=REQ_TIMEOUT)
+            except httpx.TimeoutException:
+                # modèle surchargé / bloqué : on ne réessaie PAS (3 x 60 s = 3 min perdues), on passe au suivant
+                _EXHAUSTED[tag] = time.time() + 120
+                print(f"    ! {model} ne répond pas ({REQ_TIMEOUT:.0f} s), modèle suivant")
+                break
             except httpx.TransportError as e:
                 print(f"    ! API injoignable ({type(e).__name__}), nouvel essai…")
                 time.sleep(2 * (i + 1))
                 continue
+            if r.status_code in (502, 503, 504):            # modèle surchargé : on passe tout de suite au suivant
+                _EXHAUSTED[tag] = time.time() + 60
+                print(f"    ! {model} surchargé ({r.status_code}), modèle suivant")
+                break
             if r.status_code == 429 or r.status_code >= 500:
-                wait = float(r.headers.get("retry-after") or 0) or 3 * (i + 1)
+                wait = float(r.headers.get("retry-after") or 0) or (3 * (i + 1) if r.status_code >= 500 else 60)
                 if r.status_code == 429 and wait > MAX_WAIT:
-                    _EXHAUSTED[model] = time.time() + wait
+                    _EXHAUSTED[tag] = time.time() + wait
                     print(f"    ! quota épuisé sur {model} ({wait:.0f} s), modèle suivant")
                     break
                 time.sleep(wait)
                 continue
-            if r.status_code == 400 and "json" in r.text.lower():
+            if r.status_code == 400 and ("reasoning" in r.text.lower() or "thinking" in r.text.lower()) and \
+                    ("reasoning_effort" in b or "reasoning_format" in b):
+                b.pop("reasoning_effort", None)              # option refusée par ce modèle : on la retire
+                b.pop("reasoning_format", None)
+                continue
+            if r.status_code == 400 and "json" in r.text.lower() and "response_format" in b:
                 return {"choices": [{"message": {"content": ""}}]}     # JSON refusé : chat_json réessaiera
-            if r.status_code in (400, 404) and model != body["model"]:
+            if r.status_code in (400, 401, 403, 404) and (url, model) != (chain[0][0], chain[0][2]):
                 print(f"    ! {model} refusé ({r.status_code}), modèle suivant")
-                break                                                  # modèle de secours inconnu : on passe
+                break                                                  # modèle de secours inutilisable : on passe
             if r.status_code >= 400:
                 raise RuntimeError(f"API LLM {r.status_code} : {r.text[:300]}")
             return r.json()
+    # Tous les modèles sont en pause : si le premier se libère vite (quota PAR MINUTE), mieux vaut l'attendre
+    # quelques secondes que de tomber sur Ollama en local (plusieurs minutes par réponse).
+    soon = min((t for tg, t in _EXHAUSTED.items() if any(tg == f"{u}|{m}" for u, _, m in chain)),
+               default=0) - time.time()
+    if 0 < soon <= float(os.getenv("LLM_MAX_FINAL_WAIT", "30")) and not body.get("_waited"):
+        print(f"    ! tous les modèles en pause, attente {soon:.0f} s")
+        time.sleep(soon + 0.5)
+        for tg in list(_EXHAUSTED):
+            if _EXHAUSTED[tg] <= time.time():
+                del _EXHAUSTED[tg]
+        return _post_openai({**body, "_waited": True}, tries)
     raise RuntimeError("API LLM indisponible (quotas épuisés sur tous les modèles)")
 
 
-def _body_for(body: dict, model: str) -> dict:
-    """Adapte les options au modèle (raisonnement de gpt-oss / qwen3)."""
-    b = {k: v for k, v in body.items() if k not in ("reasoning_effort", "reasoning_format")}
+def _body_for(body: dict, model: str, groq: bool = True) -> dict:
+    """Adapte les options au modèle (raisonnement de gpt-oss / qwen3 / gemini) et au fournisseur."""
+    b = {k: v for k, v in body.items() if k not in ("reasoning_effort", "reasoning_format", "_waited")}
+    if not groq:
+        b.pop("seed", None)                       # option propre à Groq/OpenAI, refusée par certains fournisseurs
     b["model"] = model
     base = body.get("_max_tokens", body["max_tokens"])
     b.pop("_max_tokens", None)
@@ -131,8 +180,11 @@ def _body_for(body: dict, model: str) -> dict:
         b["reasoning_effort"] = os.getenv("LLM_REASONING_EFFORT", "low")
         b["max_tokens"] = base + int(os.getenv("LLM_REASONING_TOKENS", "600"))
     elif "qwen3" in model:
-        b["reasoning_format"] = "hidden"
-        b["max_tokens"] = base + int(os.getenv("LLM_REASONING_TOKENS", "600"))
+        b["reasoning_effort"] = os.getenv("LLM_QWEN_REASONING", "none")   # pas de longue réflexion : latence
+        b["max_tokens"] = base + 200
+    elif "gemini" in model:
+        b["reasoning_effort"] = os.getenv("LLM_GEMINI_REASONING", "none")   # pas de « thinking » : latence
+        b["max_tokens"] = base + 200
     else:
         b["max_tokens"] = base
     return b
