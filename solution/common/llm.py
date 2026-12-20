@@ -30,6 +30,38 @@ STATS = {"chat_calls": 0, "chat_cache_hits": 0, "embed_calls": 0, "prompt_tokens
          "chat_seconds": 0.0}
 
 
+# --------------------------------------------------------------------------- usage par requête
+_tl = threading.local()
+
+
+def begin_usage():
+    """À appeler au début d'une requête /chat : remet à zéro les compteurs du thread courant."""
+    _tl.u = {"prompt_tokens": 0, "completion_tokens": 0, "llm_calls": 0, "cache_hits": 0, "models": {}}
+
+
+def end_usage() -> dict:
+    """Compteurs de la requête : tokens, appels, réponses du cache, tokens par modèle (pour le coût)."""
+    u = getattr(_tl, "u", None) or {"prompt_tokens": 0, "completion_tokens": 0, "llm_calls": 0, "cache_hits": 0,
+                                     "models": {}}
+    _tl.u = None
+    return u
+
+
+def _track(model: str | None = None, prompt: int = 0, completion: int = 0, cache_hit: bool = False):
+    u = getattr(_tl, "u", None)
+    if u is None:
+        return
+    if cache_hit:
+        u["cache_hits"] += 1
+        return
+    u["llm_calls"] += 1
+    u["prompt_tokens"] += prompt
+    u["completion_tokens"] += completion
+    m = u["models"].setdefault(model or "?", [0, 0])
+    m[0] += prompt
+    m[1] += completion
+
+
 # --------------------------------------------------------------------------- cache
 def _key(*parts) -> str:
     return hashlib.sha256(json.dumps(parts, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
@@ -210,6 +242,7 @@ def chat(messages: list, *, json_mode=False, temperature=0.0, seed=0, max_tokens
     k = _key("chat", model, messages, json_mode, temperature, seed, max_tokens)
     if use_cache and k in _load_cache():
         STATS["chat_cache_hits"] += 1
+        _track(cache_hit=True)
         return _load_cache()[k]
     t0 = time.perf_counter()
     if MOCK:
@@ -226,6 +259,7 @@ def chat(messages: list, *, json_mode=False, temperature=0.0, seed=0, max_tokens
             u = data.get("usage") or {}
             STATS["prompt_tokens"] += u.get("prompt_tokens", 0)
             STATS["completion_tokens"] += u.get("completion_tokens", 0)
+            _track(data.get("model") or model, u.get("prompt_tokens", 0), u.get("completion_tokens", 0))
         except RuntimeError as e:
             print(f"    ! {e}\n    ! repli sur Ollama local (lent)")
             return chat(messages, json_mode=json_mode, temperature=temperature, seed=seed, max_tokens=max_tokens,
@@ -239,6 +273,7 @@ def chat(messages: list, *, json_mode=False, temperature=0.0, seed=0, max_tokens
         out = data["message"]["content"]
         STATS["prompt_tokens"] += data.get("prompt_eval_count", 0)
         STATS["completion_tokens"] += data.get("eval_count", 0)
+        _track(model, data.get("prompt_eval_count", 0), data.get("eval_count", 0))
     STATS["chat_calls"] += 1
     STATS["chat_seconds"] += time.perf_counter() - t0
     if use_cache:

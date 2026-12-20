@@ -6,8 +6,8 @@
 Règles déterministes (< 1 ms, aucun appel LLM, aucun quota) :
 - "sql"    : chiffres / listes / personnes tirés de la base RH (effectifs, soldes, salaires, absences...).
 - "doc"    : règles, montants, procédures écrits dans les documents RH (politiques, accords, FAQ...).
-- "hybrid" : une RÈGLE des documents qui dépend du PROFIL de l'utilisateur (ancienneté, famille de métiers,
-             grade, contrat...) posée à la 1re personne -> profil (SQL sur me()) + documents.
+- "hybrid" : une RÈGLE des documents posée à la 1re personne -> profil (SQL fixe sur me() : site, ancienneté,
+             grade, contrat, famille de métiers) + documents ; le LLM applique la règle au profil si elle en dépend.
 - indices des deux côtés ou aucun indice -> arbitrage par le LLM rapide (arbitrate, ~0,5 s, mis en cache) ;
   si le LLM est indisponible : SQL d'abord, puis documents.
 Le pipeline ajoute un filet de sécurité : si la route choisie ne trouve rien, il essaie l'autre.
@@ -27,13 +27,13 @@ DOC_CUES = re.compile(
     r"policy|allowance|how do i|how many days of|am i entitled|entitled|birth|wedding|expense|probation|"
     r"remote days|days of leave|remote work|work from home|allowed|claim|meal|business trip|relocation|reimburs|"
     r"cpf|abond|urgence|emergency|gratification|cadeau|gift|joignab|mot de passe|password|maintien de salaire|"
-    r"report|acquier|acquis|rtt)")
+    r"report|acquier|acquis|rtt|conges? payes|transport|titres?-restaurant|tickets? restaurant)")
 
 # Sujets traités par la BASE RH (comptages, listes, soldes, personnes)
 SQL_CUES = re.compile(
     r"\b(combien de (salari|personnes|employ|demandes|postes|cadres|femmes|hommes|stagiaires|managers|etp)|"
     r"effectif|etp|turnover|taux|moyenne|moyen\b|median|total|repartition|par (site|departement|service|grade|"
-    r"equipe|mois|an)|liste|quels salaries|qui (est|sont|dans)|mon manager|mon equipe|mes (demandes|formations|"
+    r"equipe|mois)|liste|quels salaries|qui (est|sont|dans)|mon manager|mon equipe|mes (demandes|formations|"
     r"conges|absences|evaluations)|me reste|reste-t-il|solde|en attente|arret|absent|recrut|postes? (ouverts|"
     r"pourvus)|en dessous|au dessus|salaire|remuneration|grade g\d|fourchette|anniversaire|embauch|parti|"
     r"pionnier|e-?mail|adresse|how many (active )?employees|headcount|average|who is my|my manager|my team|"
@@ -85,8 +85,11 @@ def route(question: str) -> Route:
     q = guards.norm(question)
     doc, sql = bool(DOC_CUES.search(q)), bool(SQL_CUES.search(q))
     personal = bool(PERSONAL.search(q))
-    if doc and personal and PROFILE_DEP.search(q) and not sql:
-        return Route("hybrid", "doc+perso+profil")
+    if doc and personal and not sql:
+        # Règle demandée à la 1re personne : la réponse peut dépendre du profil (site de Tunis = annexe Tunisie,
+        # Lyon = transport 75 %, grade = RTT et période d'essai, ancienneté...). Le profil (requête fixe sur me())
+        # est ajouté ; le LLM ne l'utilise que si la règle en dépend.
+        return Route("hybrid", "doc+perso" + ("+profil" if PROFILE_DEP.search(q) else ""))
     if doc and not sql:
         return Route("doc", "doc")
     if sql and not doc:
