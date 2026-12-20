@@ -19,7 +19,9 @@ from solution.nl2sql.validate import validate_sql
 
 MAX_FIX = 2
 SYSTEM = ("Tu écris des requêtes SQL PostgreSQL pour le SIRH de MedNumTrust. "
-          "Tu réponds UNIQUEMENT avec un objet JSON {\"sql\": \"...\"}.")
+          "Tu réponds UNIQUEMENT avec un objet JSON {\"sql\": \"...\"}. "
+          "Si la question porte sur une règle, une politique, un plafond ou une procédure qui n'est PAS stockée "
+          "dans ces tables, réponds {\"sql\": \"\"} : n'invente jamais une valeur avec SELECT 'texte'.")
 
 
 def schema_text(tables: list, kb) -> str:
@@ -99,6 +101,10 @@ def answer_sql(question: str, employee_id: int, role: str, lang: str = "fr") -> 
                 break
             except psycopg.Error as e:
                 err = f"erreur PostgreSQL : {_err(e)}"
+        elif err and (err.startswith("NO_TABLE") or (err == "requête vide" and attempt == 0)):
+            out.update(answer=None, sql=None, _sql_error="hors_base")
+            out["_latency_detail"]["generation_ms"] = round((time.perf_counter() - t1) * 1000)
+            return out
         elif err and err.startswith("KANON"):
             out.update(answer=None, _kanon=True, sql=None)
             out["_latency_detail"]["generation_ms"] = round((time.perf_counter() - t1) * 1000)

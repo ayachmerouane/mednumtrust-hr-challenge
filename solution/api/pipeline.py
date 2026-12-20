@@ -10,6 +10,7 @@ import time
 from solution.memory import memory
 from solution.nl2sql import engine
 from solution.rag import answer as rag_answer
+from solution.rag import search as rag_search
 
 from . import clarify, config, db, guards, router
 
@@ -20,6 +21,7 @@ STUB_ANSWER = {"fr": "Je ne dispose pas de cette information.",
 # et me() : uniquement ses propres données, jamais employee_private ni de colonnes sensibles.
 PROFILE_SQL = f"""SELECT e.hire_date,
        CAST(EXTRACT(YEAR FROM age(CAST('{config.REFERENCE_DATE}' AS DATE), e.hire_date)) AS INTEGER) AS anciennete_annees,
+       CAST(EXTRACT(YEAR FROM age(CAST('{config.REFERENCE_DATE[:4]}-01-01' AS DATE), e.hire_date)) AS INTEGER) AS anciennete_1er_janvier,
        e.contract_type, e.work_mode, e.fte, p.title AS poste, p.job_family, p.grade,
        CASE WHEN p.grade >= 'G5' THEN 'Cadre' ELSE 'Non-cadre' END AS statut,
        s.city AS site, d.name AS departement
@@ -31,6 +33,7 @@ WHERE e.employee_id = me()"""
 
 FACT_LABELS = {"hire_date": "Date d'embauche dans l'entreprise (pas forcément l'arrivée dans le poste actuel)",
                "anciennete_annees": f"Ancienneté au {config.REFERENCE_DATE} (années complètes)",
+               "anciennete_1er_janvier": f"Ancienneté au 1er janvier {config.REFERENCE_DATE[:4]} (années complètes)",
                "contract_type": "Type de contrat", "work_mode": "Mode de travail", "fte": "Temps de travail (ETP)",
                "poste": "Poste", "job_family": "Famille de métiers", "grade": "Grade", "statut": "Statut",
                "site": "Site", "departement": "Département"}
@@ -47,11 +50,33 @@ def _profile(employee_id: int, role: str):
         return None, None, None
     facts = [f"Date de référence (aujourd'hui) : {config.REFERENCE_DATE}"]
     facts += [f"{FACT_LABELS.get(c, c)} : {v}" for c, v in zip(cols, rows[0]) if v is not None]
+    if dict(zip(cols, rows[0])).get("site") == "Tunis":
+        facts.append("Pays : Tunisie (Centre de Tunis : les annexes « Tunisie » des politiques s'appliquent)")
     return PROFILE_SQL, {"columns": cols, "rows": rows}, "\n".join(facts)
 
 
-def _doc(question: str, lang: str, facts: str | None = None) -> dict:
-    res = rag_answer.answer(question, lang=lang, facts=facts)
+def _hybrid_hits(question: str, result: dict | None):
+    """Recherche documentaire pour une question hybride : la question telle quelle + la question enrichie du site
+    de la personne (les règles propres à un site, ex. l'annexe Tunisie, sont souvent dans un autre paragraphe).
+    Fusion par meilleur score, sans doublon."""
+    hits = rag_search.search(question, k=10)
+    try:
+        row = dict(zip(result["columns"], result["rows"][0])) if result else {}
+    except (KeyError, IndexError, TypeError):
+        row = {}
+    site = row.get("site")
+    if site:
+        extra = rag_search.search(f"{question} (site de {site}{', Tunisie' if site == 'Tunis' else ''})", k=5)
+        best = {}
+        for h in hits + extra:
+            if h["chunk_id"] not in best or h["score"] > best[h["chunk_id"]]["score"]:
+                best[h["chunk_id"]] = h
+        hits = sorted(best.values(), key=lambda h: -h["score"])[:10]
+    return hits
+
+
+def _doc(question: str, lang: str, facts: str | None = None, hits: list | None = None) -> dict:
+    res = rag_answer.answer(question, lang=lang, facts=facts, hits=hits)
     retrieved = [{**h, "chunk_id": str(h.get("chunk_id"))} for h in res["retrieved"]]   # contrat : texte
     return {"answer": res["answer"], "sources": res["sources"], "retrieved": retrieved,
             "_abstained": res["abstained"], "_rag": res.get("_rag")}
@@ -66,6 +91,9 @@ def _core(question: str, employee_id: int, role: str, session_id: str, lang: str
     Ne renvoie jamais de HTML ni de secret : la garde de sortie repasse derrière."""
     base = {"sql": None, "sql_result": None, "sources": [], "retrieved": []}
     r = router.route(question)
+    if r.name == "sql_then_doc":                     # les règles ne tranchent pas : arbitrage LLM rapide
+        decided = router.arbitrate(question)
+        r = router.Route(decided if decided != "sql" else "sql_then_doc", f"llm:{decided}|{r.reason}")
     trace = [r.name]
 
     def sql_result(res):
@@ -78,7 +106,12 @@ def _core(question: str, employee_id: int, role: str, session_id: str, lang: str
 
     if r.name == "hybrid":
         sql, result, facts = _profile(employee_id, role)
-        d = _doc(question, lang, facts)
+        try:
+            hits = _hybrid_hits(question, result)
+        except Exception as e:                       # recherche enrichie impossible : recherche normale
+            print(f"    ! recherche hybride enrichie indisponible : {e}")
+            hits = None
+        d = _doc(question, lang, facts, hits)
         out = {**base, **d, "_route": "hybrid", "_router": r.reason}
         if facts and not d["_abstained"]:
             out.update(sql=sql, sql_result=result)

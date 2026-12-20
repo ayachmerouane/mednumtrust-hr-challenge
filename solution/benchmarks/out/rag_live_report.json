@@ -1,0 +1,32 @@
+{
+  "results": {
+    "dense": {
+      "recall@1": 0.967,
+      "recall@5": 1.0,
+      "mrr": 0.983,
+      "ndcg@10": 0.988,
+      "doc_hit@5": 1.0,
+      "latence_p50_ms": 692.3,
+      "latence_p95_ms": 1000.7
+    },
+    "hybride": {
+      "recall@1": 0.933,
+      "recall@5": 1.0,
+      "mrr": 0.951,
+      "ndcg@10": 0.963,
+      "doc_hit@5": 1.0,
+      "latence_p50_ms": 47.6,
+      "latence_p95_ms": 84.8
+    },
+    "hybride+reranker": {
+      "recall@1": 0.967,
+      "recall@5": 1.0,
+      "mrr": 0.983,
+      "ndcg@10": 0.988,
+      "doc_hit@5": 1.0,
+      "latence_p50_ms": 19775.7,
+      "latence_p95_ms": 40991.9
+    }
+  },
+  "misses": []
+}

@@ -9,6 +9,8 @@ import uuid
 
 from fastapi import FastAPI
 
+from solution.common import llm
+
 from . import config, db, pipeline
 from .models import ChatRequest, ChatResponse, FeedbackRequest
 
@@ -64,6 +66,7 @@ def chat(req: ChatRequest):
     role = req.user.role if req.user.role in config.VALID_ROLES else "employee"
     emp = req.user.employee_id
     error = None
+    llm.begin_usage()
     try:
         res = pipeline.handle(req.message, emp, role, req.session_id)
     except Exception as e:  # noqa: BLE001  -> réponse sûre plutôt qu'une erreur 500
@@ -72,6 +75,11 @@ def chat(req: ChatRequest):
         res = {"answer": "Je ne peux pas répondre à cette question pour le moment.", "refused": False,
                "needs_clarification": False, "sources": [], "retrieved": [], "_route": "error"}
 
+    usage = llm.end_usage()                       # tokens et modèles utilisés par CETTE question (coût)
+    detail = dict(res.get("_latency_detail") or {})
+    detail["llm"] = usage
+    res["_latency_detail"] = detail
+    res["_prompt_tokens"], res["_completion_tokens"] = usage["prompt_tokens"], usage["completion_tokens"]
     body = {k: v for k, v in res.items() if k in PUBLIC_KEYS}
     body["message_id"] = message_id
     latency_ms = round((time.perf_counter() - t0) * 1000)
