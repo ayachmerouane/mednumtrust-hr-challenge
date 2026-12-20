@@ -73,30 +73,69 @@ def _post(path: str, body: dict, tries: int = 4):
             time.sleep(wait)
 
 
-def _post_openai(body: dict, tries: int = 5, alt_model: str | None = None):
-    """API compatible OpenAI (Groq...). Gère les quotas (429 + Retry-After) et les coupures."""
+_EXHAUSTED: dict[str, float] = {}       # modèle -> heure (time.time) jusqu'à laquelle son quota est épuisé
+MAX_WAIT = float(os.getenv("LLM_MAX_WAIT", "10"))   # au-delà, on n'attend pas : on change de modèle
+
+
+def _model_chain(first: str) -> list[str]:
+    """Modèle demandé, puis les autres modèles Groq (quotas séparés par modèle)."""
+    extra = [m.strip() for m in os.getenv("LLM_EXTRA_MODELS", "llama-3.3-70b-versatile,qwen/qwen3-32b").split(",")]
+    chain = []
+    for m in [first, config.LLM_MODEL, config.LLM_FAST_MODEL, *extra]:
+        if m and m not in chain:
+            chain.append(m)
+    return chain
+
+
+def _post_openai(body: dict, tries: int = 3):
+    """API compatible OpenAI (Groq). Sur quota (429) : bascule IMMÉDIATE sur le modèle suivant de la chaîne
+    (un modèle épuisé est mis de côté jusqu'à la fin de son Retry-After). Jamais d'attente > LLM_MAX_WAIT s."""
     headers = {"Authorization": f"Bearer {config.LLM_API_KEY}", "Content-Type": "application/json"}
-    for i in range(tries):
-        try:
-            r = httpx.post(f"{config.LLM_BASE_URL}/chat/completions", json=body, headers=headers, timeout=120)
-            if r.status_code == 429 and alt_model and body.get("model") != alt_model:
-                print(f"    ! quota atteint sur {body['model']}, bascule sur {alt_model}")
-                body["model"] = alt_model                 # quotas séparés par modèle : pas d'attente
+    for model in _model_chain(body["model"]):
+        if _EXHAUSTED.get(model, 0) > time.time():
+            continue
+        b = _body_for(body, model)
+        for i in range(tries):
+            try:
+                r = httpx.post(f"{config.LLM_BASE_URL}/chat/completions", json=b, headers=headers, timeout=60)
+            except httpx.TransportError as e:
+                print(f"    ! API injoignable ({type(e).__name__}), nouvel essai…")
+                time.sleep(2 * (i + 1))
                 continue
             if r.status_code == 429 or r.status_code >= 500:
-                wait = float(r.headers.get("retry-after") or 0) or 5 * (i + 1)
-                print(f"    ! API {r.status_code}, nouvel essai dans {wait:.0f} s…")
-                time.sleep(min(wait, 60))
+                wait = float(r.headers.get("retry-after") or 0) or 3 * (i + 1)
+                if r.status_code == 429 and wait > MAX_WAIT:
+                    _EXHAUSTED[model] = time.time() + wait
+                    print(f"    ! quota épuisé sur {model} ({wait:.0f} s), modèle suivant")
+                    break
+                time.sleep(wait)
                 continue
             if r.status_code == 400 and "json" in r.text.lower():
                 return {"choices": [{"message": {"content": ""}}]}     # JSON refusé : chat_json réessaiera
-            if r.status_code >= 400:                                   # message exact de l'API (modèle inconnu...)
+            if r.status_code in (400, 404) and model != body["model"]:
+                print(f"    ! {model} refusé ({r.status_code}), modèle suivant")
+                break                                                  # modèle de secours inconnu : on passe
+            if r.status_code >= 400:
                 raise RuntimeError(f"API LLM {r.status_code} : {r.text[:300]}")
             return r.json()
-        except httpx.TransportError as e:
-            print(f"    ! API injoignable ({type(e).__name__}), nouvel essai…")
-            time.sleep(3 * (i + 1))
-    raise RuntimeError("API LLM indisponible")
+    raise RuntimeError("API LLM indisponible (quotas épuisés sur tous les modèles)")
+
+
+def _body_for(body: dict, model: str) -> dict:
+    """Adapte les options au modèle (raisonnement de gpt-oss / qwen3)."""
+    b = {k: v for k, v in body.items() if k not in ("reasoning_effort", "reasoning_format")}
+    b["model"] = model
+    base = body.get("_max_tokens", body["max_tokens"])
+    b.pop("_max_tokens", None)
+    if "gpt-oss" in model:
+        b["reasoning_effort"] = os.getenv("LLM_REASONING_EFFORT", "low")
+        b["max_tokens"] = base + int(os.getenv("LLM_REASONING_TOKENS", "600"))
+    elif "qwen3" in model:
+        b["reasoning_format"] = "hidden"
+        b["max_tokens"] = base + int(os.getenv("LLM_REASONING_TOKENS", "600"))
+    else:
+        b["max_tokens"] = base
+    return b
 
 
 def unload(model: str):
@@ -122,15 +161,11 @@ def chat(messages: list, *, json_mode=False, temperature=0.0, seed=0, max_tokens
         out = _mock_chat(messages, json_mode, seed)
     elif config.LLM_BACKEND == "openai" and model in (config.LLM_MODEL, config.LLM_FAST_MODEL):
         body = {"model": model, "messages": messages, "temperature": temperature, "max_tokens": max_tokens,
-                "seed": seed}
-        if "gpt-oss" in model:                 # modèle qui raisonne : effort faible + place pour le raisonnement
-            body["reasoning_effort"] = os.getenv("LLM_REASONING_EFFORT", "low")
-            body["max_tokens"] = max_tokens + int(os.getenv("LLM_REASONING_TOKENS", "600"))
+                "_max_tokens": max_tokens, "seed": seed}
         if json_mode:
             body["response_format"] = {"type": "json_object"}
         try:
-            alt = config.LLM_FAST_MODEL if model == config.LLM_MODEL else config.LLM_MODEL
-            data = _post_openai(body, alt_model=alt if alt != model else None)
+            data = _post_openai(body)
             out = data["choices"][0]["message"]["content"] or ""
             out = re.sub(r"(?s)<think>.*?</think>", "", out).strip()   # notes de réflexion éventuelles
             u = data.get("usage") or {}
