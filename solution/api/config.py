@@ -21,6 +21,8 @@ LLM_MODEL = os.getenv("LLM_MODEL") or ("openai/gpt-oss-120b" if LLM_BACKEND == "
 OLLAMA_LLM_MODEL = os.getenv("OLLAMA_LLM_MODEL", "qwen2.5:7b")      # repli local si l'API échoue
 # Modèle léger pour les petites tâches (analyse, choix des tables, routeur) : quotas séparés chez Groq
 LLM_FAST_MODEL = os.getenv("LLM_FAST_MODEL") or ("openai/gpt-oss-20b" if LLM_BACKEND == "openai" else LLM_MODEL)
+# Modèle des réponses documentaires simples (répartition des quotas par minute entre les deux modèles Groq)
+RAG_MODEL = os.getenv("RAG_LLM_MODEL") or LLM_FAST_MODEL
 VLM_MODEL = os.getenv("VLM_MODEL", "qwen2.5vl:7b")
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL") or "bge-m3"
 

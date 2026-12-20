@@ -25,6 +25,16 @@ x-app-env: &app-env
   LLM_BASE_URL: ${LLM_BASE_URL:-https://api.groq.com/openai/v1}
   LLM_MODEL: ${LLM_MODEL:-}
   LLM_FAST_MODEL: ${LLM_FAST_MODEL:-}
+  # chaîne de secours gratuite (voir solution/common/llm.py) : Groq -> Gemini -> modèles Groq lents -> Ollama
+  LLM_EXTRA_MODELS: ${LLM_EXTRA_MODELS:-}
+  LLM2_BASE_URL: ${LLM2_BASE_URL:-}
+  LLM2_API_KEY: ${LLM2_API_KEY:-}
+  LLM2_MODELS: ${LLM2_MODELS:-}
+  LLM3_BASE_URL: ${LLM3_BASE_URL:-}
+  LLM3_API_KEY: ${LLM3_API_KEY:-}
+  LLM3_MODELS: ${LLM3_MODELS:-}
+  LLM_TIMEOUT: ${LLM_TIMEOUT:-20}
+  RAG_LLM_MODEL: ${RAG_LLM_MODEL:-}
 
 services:
   db:

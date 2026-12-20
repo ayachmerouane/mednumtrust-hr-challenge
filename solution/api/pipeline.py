@@ -76,7 +76,10 @@ def _hybrid_hits(question: str, result: dict | None):
 
 
 def _doc(question: str, lang: str, facts: str | None = None, hits: list | None = None) -> dict:
-    res = rag_answer.answer(question, lang=lang, facts=facts, hits=hits)
+    # Répartition de charge entre modèles (quotas par minute SÉPARÉS) : une réponse documentaire simple
+    # (extraire + citer) -> modèle rapide ; appliquer une règle à un profil (hybride) -> modèle principal.
+    model = config.LLM_MODEL if facts else config.RAG_MODEL
+    res = rag_answer.answer(question, lang=lang, facts=facts, hits=hits, model=model)
     retrieved = [{**h, "chunk_id": str(h.get("chunk_id"))} for h in res["retrieved"]]   # contrat : texte
     return {"answer": res["answer"], "sources": res["sources"], "retrieved": retrieved,
             "_abstained": res["abstained"], "_rag": res.get("_rag")}
