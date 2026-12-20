@@ -80,16 +80,19 @@ REQ_TIMEOUT = float(os.getenv("LLM_TIMEOUT", "20"))  # délai max d'une requête
 
 def _providers() -> list[tuple[str, str, list[str]]]:
     """Fournisseurs gratuits compatibles OpenAI, dans l'ordre : (url, clé, modèles).
-    1 = Groq (LLM_*), puis LLM2_* et LLM3_* (ex. Google Gemini) s'ils sont renseignés dans .env."""
+    Groq rapide (LLM_MODEL, LLM_FAST_MODEL), puis LLM2_* et LLM3_* (ex. Google Gemini), puis les modèles
+    Groq de secours plus lents (LLM_EXTRA_MODELS, ex. qwen)."""
     out = []
     groq_extra = [m.strip() for m in os.getenv("LLM_EXTRA_MODELS", "").split(",") if m.strip()]
     if config.LLM_API_KEY:
-        out.append((config.LLM_BASE_URL, config.LLM_API_KEY, [config.LLM_MODEL, config.LLM_FAST_MODEL, *groq_extra]))
+        out.append((config.LLM_BASE_URL, config.LLM_API_KEY, [config.LLM_MODEL, config.LLM_FAST_MODEL]))
     for n in ("2", "3"):
         url, key = os.getenv(f"LLM{n}_BASE_URL", "").rstrip("/"), os.getenv(f"LLM{n}_API_KEY", "")
         models = [m.strip() for m in os.getenv(f"LLM{n}_MODELS", "").split(",") if m.strip()]
         if url and key and models:
             out.append((url, key, models))
+    if config.LLM_API_KEY and groq_extra:              # modèles Groq de secours (plus lents) : en tout dernier
+        out.append((config.LLM_BASE_URL, config.LLM_API_KEY, groq_extra))
     return out
 
 
