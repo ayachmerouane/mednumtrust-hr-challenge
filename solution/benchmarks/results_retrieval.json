@@ -1,0 +1,172 @@
+{
+  "results": {
+    "A_fixed": {
+      "dense": {
+        "recall@1": 0.9,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr": 0.939,
+        "ndcg@10": 0.948,
+        "doc_recall@5": 1.0,
+        "latence_ms": 453.3
+      },
+      "bm25": {
+        "recall@1": 0.733,
+        "recall@3": 0.867,
+        "recall@5": 0.9,
+        "recall@10": 0.933,
+        "mrr": 0.801,
+        "ndcg@10": 0.835,
+        "doc_recall@5": 0.933,
+        "latence_ms": 0.3
+      },
+      "hybride": {
+        "recall@1": 0.9,
+        "recall@3": 0.933,
+        "recall@5": 0.933,
+        "recall@10": 1.0,
+        "mrr": 0.925,
+        "ndcg@10": 0.937,
+        "doc_recall@5": 0.967,
+        "latence_ms": 453.6
+      }
+    },
+    "B_structure": {
+      "dense": {
+        "recall@1": 0.967,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr": 0.983,
+        "ndcg@10": 0.988,
+        "doc_recall@5": 1.0,
+        "latence_ms": 453.3
+      },
+      "bm25": {
+        "recall@1": 0.7,
+        "recall@3": 0.733,
+        "recall@5": 0.833,
+        "recall@10": 0.933,
+        "mrr": 0.751,
+        "ndcg@10": 0.793,
+        "doc_recall@5": 0.933,
+        "latence_ms": 0.2
+      },
+      "hybride": {
+        "recall@1": 0.867,
+        "recall@3": 0.967,
+        "recall@5": 0.967,
+        "recall@10": 0.967,
+        "mrr": 0.917,
+        "ndcg@10": 0.93,
+        "doc_recall@5": 0.967,
+        "latence_ms": 453.5
+      }
+    },
+    "C_semantic": {
+      "dense": {
+        "recall@1": 0.9,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr": 0.944,
+        "ndcg@10": 0.959,
+        "doc_recall@5": 1.0,
+        "latence_ms": 453.2
+      },
+      "bm25": {
+        "recall@1": 0.7,
+        "recall@3": 0.833,
+        "recall@5": 0.867,
+        "recall@10": 0.9,
+        "mrr": 0.757,
+        "ndcg@10": 0.791,
+        "doc_recall@5": 0.9,
+        "latence_ms": 0.1
+      },
+      "hybride": {
+        "recall@1": 0.8,
+        "recall@3": 0.9,
+        "recall@5": 0.9,
+        "recall@10": 0.967,
+        "mrr": 0.858,
+        "ndcg@10": 0.883,
+        "doc_recall@5": 0.933,
+        "latence_ms": 453.3
+      }
+    }
+  },
+  "best": {
+    "strategy": "B_structure",
+    "mode": "dense"
+  },
+  "failures": {
+    "A_fixed / hybride": [
+      {
+        "id": "R10",
+        "question": "How many days of leave do I get for the birth of my child?",
+        "attendu": "RH-Politiques/Politique_Conges_Absences_2026.pdf",
+        "top3": [
+          "Intranet/careers/internal-mobility.html#A-0001",
+          "Intranet/careers/internal-mobility.html#A-0000",
+          "Finance/Note_Frais_Deplacements_2026.pdf#A-0001"
+        ]
+      },
+      {
+        "id": "R12",
+        "question": "Quelle est la fourchette de salaire du grade G5 ?",
+        "attendu": "RH-Politiques/Grille_Salariale_et_Remuneration_2026.pdf",
+        "top3": [
+          "Intranet/actualites/2026-10-15-resultats-nao-2027.html#A-0001",
+          "Intranet/actualites/2026-10-15-resultats-nao-2027.html#A-0000",
+          "RH-Politiques/Grille_Salariale_et_Remuneration_2026.pdf#A-0002"
+        ]
+      }
+    ],
+    "B_structure / hybride": [
+      {
+        "id": "R10",
+        "question": "How many days of leave do I get for the birth of my child?",
+        "attendu": "RH-Politiques/Politique_Conges_Absences_2026.pdf",
+        "top3": [
+          "Intranet/careers/internal-mobility.html#B-0003",
+          "Finance/Note_Frais_Deplacements_2026.pdf#B-0002",
+          "Intranet/faq-rh.html#B-0005"
+        ]
+      }
+    ],
+    "C_semantic / hybride": [
+      {
+        "id": "R08",
+        "question": "Après combien de temps dans mon poste puis-je postuler à une mobilité interne ?",
+        "attendu": "Intranet/careers/internal-mobility.html",
+        "top3": [
+          "RH-Politiques/Politique_Teletravail_v3_2026.pdf#C-0004",
+          "RH-Politiques/Politique_Teletravail_v3_2026.pdf#C-0001",
+          "Finance/Note_Frais_Deplacements_2026.pdf#C-0000"
+        ]
+      },
+      {
+        "id": "R10",
+        "question": "How many days of leave do I get for the birth of my child?",
+        "attendu": "RH-Politiques/Politique_Conges_Absences_2026.pdf",
+        "top3": [
+          "Intranet/careers/internal-mobility.html#C-0001",
+          "Intranet/careers/internal-mobility.html#C-0000",
+          "Finance/Note_Frais_Deplacements_2026.pdf#C-0000"
+        ]
+      },
+      {
+        "id": "R11",
+        "question": "Y a-t-il une aide pour équiper mon bureau à la maison quand je télétravaille ?",
+        "attendu": "RH-Politiques/Politique_Teletravail_v3_2026.pdf",
+        "top3": [
+          "RH-Politiques/Politique_Teletravail_v3_2026.pdf#C-0002",
+          "Finance/Note_Frais_Deplacements_2026.pdf#C-0000",
+          "Intranet/careers/internal-mobility.html#C-0001"
+        ]
+      }
+    ]
+  }
+}
