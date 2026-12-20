@@ -10,6 +10,7 @@ import time
 
 from solution.memory import memory
 from solution.nl2sql import engine
+from solution.rag import route
 
 from . import clarify, guards
 
@@ -31,11 +32,14 @@ def _core(question: str, employee_id: int, role: str, session_id: str, lang: str
     """Cœur du chatbot. Ne renvoie jamais de HTML ni de secret : la garde de sortie repasse derrière."""
     base = {"sql": None, "sql_result": None, "sources": [], "retrieved": []}
     if DOC_CUES.search(guards.norm(question)):
-        return {**base, "answer": STUB_ANSWER[lang], "_route": "doc_pending"}
+        return {**base, **route.answer_doc(question, employee_id, role, lang)}   # RAG (piste B)
     res = engine.answer_sql(question, employee_id, role, lang)
     if res.get("_kanon"):
         return {**base, **res, "answer": guards.refusal("confidential", lang), "refused": True, "_route": "sql_kanon"}
     if not res.get("answer"):
+        doc = route.answer_doc(question, employee_id, role, lang)          # filet : le NL2SQL n'a rien, on tente les documents
+        if not doc.get("_abstained"):
+            return {**base, **doc}
         return {**base, **res, "answer": STUB_ANSWER[lang], "sql": None, "sql_result": None}
     return {**base, **res}
 
