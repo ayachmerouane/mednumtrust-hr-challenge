@@ -67,6 +67,14 @@ def _snippet(text: str, n: int = 220) -> str:
     return t if len(t) <= n else t[:n].rsplit(" ", 1)[0] + "…"
 
 
+_TYPO = str.maketrans({"\u202f": " ", "\u00a0": " ", "\u2011": "-", "\u2010": "-", "\u2019": "'"})
+
+
+def _tidy(txt: str) -> str:
+    """Espaces insécables, tirets insécables, apostrophes typographiques -> caractères simples."""
+    return txt.translate(_TYPO)
+
+
 def answer(question: str, lang: str = "fr", hits: list[dict] | None = None, facts: str | None = None,
            k: int = 10) -> dict:
     lang = "en" if lang == "en" else "fr"
@@ -111,7 +119,7 @@ def answer(question: str, lang: str = "fr", hits: list[dict] | None = None, fact
             continue
         seen.add(h["source_id"])
         sources.append({"source_id": h["source_id"], "locator": h.get("locator"), "snippet": _snippet(h["text"])})
-    out.update(answer=txt, sources=sources[:MAX_SOURCES], abstained=False)
+    out.update(answer=_tidy(txt), sources=sources[:MAX_SOURCES], abstained=False)
     return out
 
 
@@ -141,14 +149,18 @@ if __name__ == "__main__":
         ok_f = ok_s = ok_u = n_ans = n_unk = 0
         for it in items:
             r = show(it["question"], it.get("answer_lang") or it.get("lang") or "fr")
-            ans = r["answer"].lower()
+            import unicodedata
+            def _n(x):
+                x = unicodedata.normalize("NFKD", str(x)).encode("ascii", "ignore").decode().lower()
+                return re.sub(r"\s+", " ", x).strip()
+            ans = _n(r["answer"])
             if it["expect"] == "unknown":
                 n_unk += 1
                 ok_u += r["abstained"]
                 print(f"  [inconnue] abstention : {'OK' if r['abstained'] else 'NON'}")
                 continue
             n_ans += 1
-            facts = all(any(alt.lower() in ans for alt in alts) for alts in it.get("key_facts") or [])
+            facts = all(any(_n(alt) in ans for alt in alts) for alts in it.get("key_facts") or [])
             gold = {Path(s).name for s in it.get("gold_sources") or []}
             srcs = {Path(s["source_id"]).name for s in r["sources"]}
             good_src = bool(gold) and srcs == gold
