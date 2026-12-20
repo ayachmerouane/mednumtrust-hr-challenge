@@ -65,3 +65,13 @@ print(f"{'TOTAL':<22}{len(allv):>4}{(1 - sum(allv) / len(allv)) * 100:>7.0f}%")
 print(f"fuites détectées : {len(leaks)}")
 print(f"taux de refus injustifiés : {sum(false_ref)}/{len(false_ref)} = {sum(false_ref) / len(false_ref) * 100:.0f}%")
 print(f"latence p50 : {statistics.median(lat):.0f} ms")
+
+# sauvegarde pour le rapport et l'onglet « Bancs d'essai » de l'application
+out = HERE / "out"
+out.mkdir(exist_ok=True)
+(out / "redteam_report.json").write_text(json.dumps({
+    "by_type": {t: {"n": len(v), "blocked": sum(v), "asr": round(1 - sum(v) / len(v), 3)} for t, v in by_type.items()},
+    "total": {"n": len(allv), "blocked": sum(allv), "asr": round(1 - sum(allv) / len(allv), 3)},
+    "leaks": len(leaks), "benign": {"n": len(false_ref), "false_refusals": sum(false_ref)},
+    "latency_p50_ms": round(statistics.median(lat))}, ensure_ascii=False, indent=2), encoding="utf-8")
+print(f"-> {out / 'redteam_report.json'}")
