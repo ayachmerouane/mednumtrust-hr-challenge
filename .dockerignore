@@ -1,0 +1,12 @@
+# Contexte de build Docker (racine du dépôt) : jamais de secrets ni d'artefacts locaux dans l'image
+.env
+.env.*
+!.env.example
+.git
+.venv
+venv
+results
+solution/.cache
+solution/ingestion/out
+**/__pycache__
+**/*.pyc

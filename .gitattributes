@@ -1,0 +1,3 @@
+# Scripts shell exécutés dans les conteneurs Linux : toujours en fin de ligne LF (sinon bash échoue sur \r)
+*.sh text eol=lf
+solution/Dockerfile text eol=lf

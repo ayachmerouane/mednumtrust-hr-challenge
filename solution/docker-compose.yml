@@ -1,0 +1,86 @@
+# MNT-RH Assistant : démarrage en une commande, depuis la racine du dépôt :
+#     docker compose -f solution/docker-compose.yml --env-file .env up --build
+# Puis : http://localhost:8000/health  et  http://localhost:8000/docs
+#
+# Services : db (PostgreSQL + pgvector), ollama (embeddings bge-m3), setup (initialise la base puis s'arrête),
+#            api (FastAPI, port 8000). Le LLM passe par l'API compatible OpenAI (Groq) : LLM_API_KEY dans .env.
+# Ports publiés sur l'hôte : API 8000, base 5433 (5433 pour ne pas gêner un Postgres local sur 5432).
+#
+# Bases de connaissances figées (SETUP_MODE=seed, défaut), telles que testées par l'équipe :
+#   solution/sql/03_seed_kb.sql     : schéma kb (documents, chunks, embeddings)          -> piste B
+#   solution/sql/03_nl2sql_kb.sql   : données du schéma nl2sql (fiches, exemples, seuils) -> piste A
+# Les régénérer depuis une base construite (load_kb.py / train_kb.py déjà exécutés) :
+#     docker exec infra-db-1 pg_dump -U postgres -d mednumtrust -n kb     --no-owner --no-privileges > solution/sql/03_seed_kb.sql
+#     docker exec infra-db-1 pg_dump -U postgres -d mednumtrust -n nl2sql --data-only --no-owner --no-privileges > solution/sql/03_nl2sql_kb.sql
+# Tout reconstruire depuis les documents (long, appelle le LLM) : SETUP_MODE=full SETUP_FORCE=1 docker compose ... up
+name: mednumtrust
+
+x-app-env: &app-env
+  DATABASE_URL: postgresql://chatbot_ro:change_me@db:5432/mednumtrust
+  APP_DATABASE_URL: postgresql://chatbot_app:change_me_app@db:5432/mednumtrust
+  ADMIN_DATABASE_URL: postgresql://postgres:postgres@db:5432/mednumtrust
+  OLLAMA_URL: http://ollama:11434
+  EMBEDDING_MODEL: bge-m3
+  LLM_API_KEY: ${LLM_API_KEY:-}
+  LLM_BASE_URL: ${LLM_BASE_URL:-https://api.groq.com/openai/v1}
+  LLM_MODEL: ${LLM_MODEL:-}
+  LLM_FAST_MODEL: ${LLM_FAST_MODEL:-}
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres        # développement local uniquement
+      POSTGRES_DB: mednumtrust
+    ports: ["${DB_PORT:-5433}:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d mednumtrust"]
+      interval: 5s
+      retries: 20
+
+  ollama:
+    image: ollama/ollama:latest
+    # démarre le serveur puis télécharge bge-m3 s'il manque (une seule fois : le modèle reste dans le volume ;
+    # au redémarrage, pas de réseau nécessaire et un échec du pull n'arrête pas le serveur)
+    entrypoint: ["/bin/sh", "-c", "ollama serve & sleep 5; ollama list | grep -q bge-m3 || ollama pull bge-m3; wait"]
+    volumes: ["ollama:/root/.ollama"]
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list | grep -q bge-m3"]
+      interval: 10s
+      start_period: 20s
+      retries: 90
+
+  setup:
+    build: {context: .., dockerfile: solution/Dockerfile}
+    image: mednumtrust-app
+    command: ["bash", "solution/scripts/setup_db.sh"]
+    environment:
+      <<: *app-env
+      SETUP_MODE: ${SETUP_MODE:-seed}
+      SETUP_FORCE: ${SETUP_FORCE:-0}
+    depends_on:
+      db: {condition: service_healthy}
+      ollama: {condition: service_healthy}
+    restart: "no"
+
+  api:
+    image: mednumtrust-app
+    environment: *app-env
+    ports: ["8000:8000"]
+    volumes: ["hf_cache:/root/.cache/huggingface"]   # reranker BAAI/bge-reranker-v2-m3, téléchargé une fois
+    depends_on:
+      setup: {condition: service_completed_successfully}
+      ollama: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request;urllib.request.urlopen('http://localhost:8000/health',timeout=5)\""]
+      interval: 15s
+      start_period: 60s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  ollama:
+  hf_cache:
