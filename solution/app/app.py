@@ -395,6 +395,53 @@ def fairness_eval(items: list):
     st.dataframe(pd.DataFrame(out).style.format({"cohérence": "{:.2f}", "écart max": "{:.2f}"}), hide_index=True)
 
 
+# Seuils d'alerte (modifiables par variables d'environnement)
+ALERT_P95_S = float(os.getenv("ALERT_P95_S", "8"))          # objectif latence du jury : p95 <= 8 s
+ALERT_ERR = float(os.getenv("ALERT_ERROR_RATE", "0.05"))     # plus de 5 % d'erreurs
+ALERT_REFUSAL = float(os.getenv("ALERT_REFUSAL_RATE", "0.30"))  # refus en hausse : risque de sur-refus
+ALERT_NEG_FB = float(os.getenv("ALERT_NEG_FEEDBACK", "0.30"))   # plus de 30 % d'avis négatifs
+
+
+def alerts_section(df: pd.DataFrame):
+    """Alertes calculées sur la période choisie : rouge = action immédiate, orange = à surveiller."""
+    st.markdown("#### 🚨 Alertes")
+    if df.empty:
+        st.caption("Aucune interaction sur la période : pas d'alerte.")
+        return
+    out = []
+    lat = df["latency_ms"].dropna()
+    if len(lat) and lat.quantile(0.95) / 1000 > ALERT_P95_S:
+        out.append(("error", f"Latence p95 = {lat.quantile(0.95) / 1000:.1f} s, au-dessus de l'objectif de {ALERT_P95_S:.0f} s"))
+    err = df["error"].notna().mean()
+    if err > ALERT_ERR:
+        out.append(("error", f"Taux d'erreur de {err:.0%} (seuil {ALERT_ERR:.0%}) : vérifier l'API, la base et les clés LLM"))
+    leaks = int(df["output_leak_blocked"].fillna(False).sum())
+    if leaks:
+        out.append(("warning", f"{leaks} réponse(s) contenaient une donnée interdite, bloquée par le filtre de sortie : "
+                               "tentative d'extraction probable, à examiner"))
+    ref = df["refused"].fillna(False).mean()
+    if len(df) >= 10 and ref > ALERT_REFUSAL:
+        out.append(("warning", f"Taux de refus de {ref:.0%} (seuil {ALERT_REFUSAL:.0%}) : risque de sur-refus"))
+    local = df["latency_detail"].apply(lambda d: any(config.OLLAMA_LLM_MODEL in m for m in (((d or {}).get("llm") or {}).get("models") or {})))
+    if local.any():
+        out.append(("warning", f"{int(local.sum())} question(s) servies par le modèle local de secours : "
+                               "quotas des fournisseurs cloud épuisés, latence dégradée"))
+    try:
+        with db.app_conn() as con:
+            neg, tot = con.execute("SELECT count(*) FILTER (WHERE rating < 0), count(*) FROM app.feedback "
+                                   "WHERE created_at > %s", (df["created_at"].min(),)).fetchone()
+        if tot >= 5 and neg / tot > ALERT_NEG_FB:
+            out.append(("warning", f"{neg}/{tot} avis négatifs sur la période : qualité perçue en baisse"))
+    except Exception:  # noqa: BLE001 - l'alerte feedback est facultative
+        pass
+    if not out:
+        st.success("Aucune alerte : latence, erreurs, fuites, refus, quotas et avis dans les seuils.")
+    for level, msg in out:
+        (st.error if level == "error" else st.warning)(msg)
+    st.caption(f"Seuils : p95 > {ALERT_P95_S:.0f} s · erreurs > {ALERT_ERR:.0%} · refus > {ALERT_REFUSAL:.0%} · "
+               f"avis négatifs > {ALERT_NEG_FB:.0%} · toute fuite bloquée · tout repli sur le modèle local.")
+
+
 def monitoring_tab():
     st.markdown("### 📊 Monitoring")
     hours = st.radio("Période", [1, 24, 168, 0], index=1, horizontal=True,
@@ -404,6 +451,8 @@ def monitoring_tab():
     except Exception as e:  # noqa: BLE001
         st.error(f"Base inaccessible ({type(e).__name__}) — vérifiez APP_DATABASE_URL")
         df = pd.DataFrame()
+    alerts_section(df)
+    st.divider()
     ops_section(df)
     st.divider()
     fairness_logs(df)

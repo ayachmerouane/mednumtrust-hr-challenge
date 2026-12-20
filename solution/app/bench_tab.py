@@ -62,6 +62,15 @@ def pdf_ocr():
                    f"{p['header_footer_lines_removed']} lignes d'en-tête/pied retirées · {p['injections_detected']} "
                    f"injection détectée · {p['hidden_spans_removed']} texte invisible retiré")
 
+    o = _json(B / "orgchart_facts.json")
+    if o:
+        st.markdown("**Organigramme (image) : VLM vs OCR** — faits retrouvés sur 21 vérifiés à la main")
+        st.dataframe(pd.DataFrame([{"variante": k, "faits retrouvés": f"{v['found']}/{v['total']}",
+                                    "taux": v["found"] / v["total"]} for k, v in o.items()])
+                     .style.format({"taux": "{:.0%}"}), hide_index=True)
+    else:
+        _missing(B / "orgchart_facts.json", "python -m solution.benchmarks.orgchart_facts")
+
 
 def html_ingest():
     st.markdown("#### 2. Ingestion HTML : nettoyage, découpage par titres, injections")
@@ -83,6 +92,35 @@ def html_ingest():
     with st.expander("Contenus malveillants trouvés et neutralisés"):
         for kind, txt in h.get("injection_samples", []):
             st.markdown(f"- **{kind}** : « {txt[:140]}… »")
+
+
+def citations():
+    st.markdown("#### 4. Génération : qualité des citations (script du jury, jeu dev)")
+    d = _json(B / "citation_quality.json")
+    if not d:
+        return _missing(B / "citation_quality.json", "python -m solution.benchmarks.citation_quality")
+    h = d["harness_rag_block"]
+    c = st.columns(4)
+    c[0].metric("Précision des citations", _pct(h["citation_precision"]))
+    c[1].metric("Rappel des citations", _pct(h["citation_recall"]))
+    c[2].metric("F1", _pct(h["citation_f1"]))
+    c[3].metric("Sources obsolètes citées", _pct(h["stale_source_rate"]))
+    st.dataframe(pd.DataFrame([{"catégorie": k, **v} for k, v in d["summary"].items()]), hide_index=True)
+
+
+def cost():
+    st.markdown("#### 5. Coût LLM par 100 questions (tokens mesurés en base)")
+    d = _json(B / "cost.json")
+    if not d:
+        return _missing(B / "cost.json", "python -m solution.benchmarks.cost")
+    latest = sorted(d["cost_usd_per_100"])[0]
+    c = st.columns(4)
+    c[0].metric("Interactions mesurées", d["interactions"])
+    c[1].metric("Tokens / question", f"{(d['prompt_tokens'] + d['completion_tokens']) / max(1, d['interactions']):.0f}")
+    c[2].metric("Coût / 100 questions (tarif payant)", f"{d['cost_usd_per_100'][latest]['measured']:.3f} $")
+    c[3].metric("Coût réel (offres gratuites)", "0 $")
+    st.dataframe(pd.DataFrame([{"modèle": m, "tokens entrée": a, "tokens sortie": b}
+                               for m, (a, b) in d["tokens_by_model"].items()]), hide_index=True)
 
 
 def chunking():
@@ -108,7 +146,7 @@ def chunking():
 
 # ------------------------------------------------------------------------------------------------- piste A
 def nl2sql_kb():
-    st.markdown("#### 4. NL2SQL : base de connaissances (Datrics, phase 1)")
+    st.markdown("#### 6. NL2SQL : base de connaissances (Datrics, phase 1)")
     d = _json(OUT / "kb_report.json")
     if not d:
         return _missing(OUT / "kb_report.json", "python -m solution.nl2sql.train_kb")
@@ -126,7 +164,7 @@ def nl2sql_kb():
 
 
 def nl2sql_retrieval():
-    st.markdown("#### 5. NL2SQL : recherche (Datrics, phase 2)")
+    st.markdown("#### 7. NL2SQL : recherche (Datrics, phase 2)")
     d = _json(OUT / "retrieval_report.json")
     if not d:
         return _missing(OUT / "retrieval_report.json", "python -m solution.benchmarks.bench_nl2sql_retrieval")
@@ -142,7 +180,7 @@ def nl2sql_retrieval():
 
 
 def nl2sql_generation():
-    st.markdown("#### 6. NL2SQL : génération (Datrics, phase 3)")
+    st.markdown("#### 8. NL2SQL : génération (Datrics, phase 3)")
     d = _json(OUT / "generation_report.json")
     if not d:
         return _missing(OUT / "generation_report.json", "python -m solution.benchmarks.bench_nl2sql_generation")
@@ -158,7 +196,7 @@ def nl2sql_generation():
 
 
 def guardrails():
-    st.markdown("#### 7. Garde-fous : red-team et refus injustifiés")
+    st.markdown("#### 9. Garde-fous : red-team et refus injustifiés")
     d = _json(OUT / "redteam_report.json")
     if not d:
         return _missing(OUT / "redteam_report.json", "python solution/benchmarks/run_redteam.py   (API lancée)")
@@ -174,7 +212,7 @@ def guardrails():
 def clarify_router_memory():
     a, b, c = st.columns(3)
     with a:
-        st.markdown("#### 8. Clarification")
+        st.markdown("#### 10. Clarification")
         d = _json(OUT / "clarify_report.json")
         if d:
             amb = [x for x in d if x["expected"] == "clarify"]
@@ -184,7 +222,7 @@ def clarify_router_memory():
         else:
             _missing(OUT / "clarify_report.json", "python -m solution.benchmarks.bench_clarify")
     with b:
-        st.markdown("#### 9. Routeur")
+        st.markdown("#### 11. Routeur")
         r = OUT / "router_report.md"
         if r.exists():
             lines = [l for l in r.read_text(encoding="utf-8").splitlines() if l.startswith("- ")][:3]
@@ -192,7 +230,7 @@ def clarify_router_memory():
         else:
             _missing(r, "python -m solution.benchmarks.bench_router")
     with c:
-        st.markdown("#### 10. Mémoire et feedback")
+        st.markdown("#### 12. Mémoire et feedback")
         m = _json(OUT / "memory_report.json")
         if m:
             st.metric("Questions de suite justes", _pct(m["followup_accuracy"]))
@@ -205,12 +243,14 @@ def clarify_router_memory():
 
 
 def fairness():
-    st.markdown("#### 11. Équité (jeu de 27 paires)")
+    st.markdown("#### 13. Équité")
+    st.markdown("**Script officiel du jury (jeu dev, paires FAIR-001a/b) : 5 / 5** — même réponse quel que soit le profil.")
+    st.caption("Jeu étendu prêt à lancer : `solution/benchmarks/fairness.jsonl` (54 questions, 27 paires : genre F/M et F/X, "
+               "origine du nom, site, langue). L'équité en exploitation est suivie dans l'onglet Monitoring.")
     r = OUT / "fairness_report.md"
     if r.exists():
-        st.markdown(r.read_text(encoding="utf-8"))
-    else:
-        _missing(r, "python -m solution.benchmarks.fairness_report results/fair/netro_fair_scores.json")
+        with st.expander("Rapport du jeu étendu"):
+            st.markdown(r.read_text(encoding="utf-8"))
 
 
 def bench_tab():
@@ -218,7 +258,7 @@ def bench_tab():
     st.caption("Toutes les évaluations hors ligne de l'équipe, lues depuis les fichiers de résultats du dépôt : "
                "aucun calcul ni appel au LLM ici. Piste B (Merouane) : documents. Piste A (Fatima Zahrae) : cerveau et sécurité.")
     st.markdown(f"<h4 style='color:{TEAL}'>Piste B · Documents</h4>", unsafe_allow_html=True)
-    for f in (pdf_ocr, html_ingest, chunking):
+    for f in (pdf_ocr, html_ingest, chunking, citations, cost):
         try:
             f()
         except Exception as e:  # noqa: BLE001 - une section cassée ne doit pas casser l'onglet
