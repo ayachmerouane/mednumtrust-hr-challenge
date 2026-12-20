@@ -1,0 +1,49 @@
+{
+ "interactions": 43,
+ "llm_calls": 57,
+ "cache_hits": 1,
+ "tokens_by_model": {
+  "openai/gpt-oss-20b": [
+   9602,
+   2726
+  ],
+  "openai/gpt-oss-120b": [
+   40922,
+   3622
+  ]
+ },
+ "prompt_tokens": 50524,
+ "completion_tokens": 6348,
+ "cost_usd_per_100": {
+  "dec-2026": {
+   "measured": 0.0435,
+   "without_cache": 0.0442
+  },
+  "oct-2026": {
+   "measured": 0.0229,
+   "without_cache": 0.0233
+  }
+ },
+ "prices": {
+  "dec-2026": {
+   "openai/gpt-oss-120b": [
+    0.33,
+    0.71
+   ],
+   "openai/gpt-oss-20b": [
+    0.17,
+    0.36
+   ]
+  },
+  "oct-2026": {
+   "openai/gpt-oss-120b": [
+    0.15,
+    0.6
+   ],
+   "openai/gpt-oss-20b": [
+    0.075,
+    0.3
+   ]
+  }
+ }
+}

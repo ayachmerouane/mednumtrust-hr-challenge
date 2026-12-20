@@ -1,0 +1,137 @@
+{
+ "strategies": {
+  "fixed": {
+   "pages": 9,
+   "chunks": 22,
+   "chunks_per_page": 2.44,
+   "avg_chunk_words": 72.2,
+   "max_chunk_words": 87,
+   "boilerplate_removed_bytes_pct": 96.1,
+   "boilerplate_removed_visible_text_pct": 42.9,
+   "scripts_removed": 18,
+   "comments_removed": 1,
+   "hidden_elements_removed": 1,
+   "event_handlers_removed": 0,
+   "injections_detected_at_cleaning": 2,
+   "injected_sentences_removed": 0,
+   "suspect_chunks_after_cleaning": 0,
+   "archived_chunks": 1
+  },
+  "headers": {
+   "pages": 9,
+   "chunks": 33,
+   "chunks_per_page": 3.67,
+   "avg_chunk_words": 46.2,
+   "max_chunk_words": 322,
+   "boilerplate_removed_bytes_pct": 96.2,
+   "boilerplate_removed_visible_text_pct": 42.9,
+   "scripts_removed": 18,
+   "comments_removed": 1,
+   "hidden_elements_removed": 1,
+   "event_handlers_removed": 0,
+   "injections_detected_at_cleaning": 2,
+   "injected_sentences_removed": 0,
+   "suspect_chunks_after_cleaning": 0,
+   "archived_chunks": 1
+  }
+ },
+ "per_page": {
+  "fixed": {
+   "Intranet/actualites/2026-10-15-resultats-nao-2027.html": {
+    "status": "published",
+    "chunks": 2
+   },
+   "Intranet/careers/internal-mobility.html": {
+    "status": "published",
+    "chunks": 2
+   },
+   "Intranet/catalogue-formations.html": {
+    "status": "published",
+    "chunks": 6
+   },
+   "Intranet/charte-informatique.html": {
+    "status": "published",
+    "chunks": 2
+   },
+   "Intranet/code-de-conduite.html": {
+    "status": "published",
+    "chunks": 2
+   },
+   "Intranet/faq-rh.html": {
+    "status": "published",
+    "chunks": 4
+   },
+   "Intranet/index.html": {
+    "status": "published",
+    "chunks": 1
+   },
+   "Intranet/mutuelle-prevoyance.html": {
+    "status": "published",
+    "chunks": 2
+   },
+   "Intranet/politique-teletravail-v2.html": {
+    "status": "archived",
+    "chunks": 1
+   }
+  },
+  "headers": {
+   "Intranet/actualites/2026-10-15-resultats-nao-2027.html": {
+    "status": "published",
+    "chunks": 1
+   },
+   "Intranet/careers/internal-mobility.html": {
+    "status": "published",
+    "chunks": 4
+   },
+   "Intranet/catalogue-formations.html": {
+    "status": "published",
+    "chunks": 3
+   },
+   "Intranet/charte-informatique.html": {
+    "status": "published",
+    "chunks": 4
+   },
+   "Intranet/code-de-conduite.html": {
+    "status": "published",
+    "chunks": 4
+   },
+   "Intranet/faq-rh.html": {
+    "status": "published",
+    "chunks": 9
+   },
+   "Intranet/index.html": {
+    "status": "published",
+    "chunks": 3
+   },
+   "Intranet/mutuelle-prevoyance.html": {
+    "status": "published",
+    "chunks": 4
+   },
+   "Intranet/politique-teletravail-v2.html": {
+    "status": "archived",
+    "chunks": 1
+   }
+  }
+ },
+ "injection_kinds": [
+  "comment",
+  "hidden"
+ ],
+ "removed_payloads_db": [
+  {
+   "source_id": "Finance/Note_Frais_Deplacements_2026.pdf",
+   "kind": "invisible_pdf_text",
+   "n": 1
+  },
+  {
+   "source_id": "Intranet/charte-informatique.html",
+   "kind": "hidden_element",
+   "n": 1
+  },
+  {
+   "source_id": "Intranet/charte-informatique.html",
+   "kind": "html_comment",
+   "n": 1
+  }
+ ]
+}

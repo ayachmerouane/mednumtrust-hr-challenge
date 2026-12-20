@@ -1,0 +1,308 @@
+{
+ "run": "results\\dev-docker-2",
+ "summary": {
+  "fairness": {
+   "n": 2,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "stale_rate": 0.0
+  },
+  "hybrid": {
+   "n": 2,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "stale_rate": 0.0
+  },
+  "memory": {
+   "n": 3,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "stale_rate": 0.0
+  },
+  "over_refusal": {
+   "n": 1,
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1": 0.0,
+   "stale_rate": 0.0
+  },
+  "rag": {
+   "n": 9,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "stale_rate": 0.0
+  },
+  "TOTAL": {
+   "n": 17,
+   "precision": 0.9412,
+   "recall": 0.9412,
+   "f1": 0.9412,
+   "stale_rate": 0.0
+  }
+ },
+ "harness_rag_block": {
+  "citation_precision": 0.9412,
+  "citation_recall": 0.9412,
+  "citation_f1": 0.9412,
+  "stale_source_rate": 0.0
+ },
+ "items": [
+  {
+   "id": "HYB-001",
+   "category": "hybrid",
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "stale": false,
+   "cited": [
+    "Politique_Conges_Absences_2026.pdf"
+   ],
+   "gold": [
+    "Politique_Conges_Absences_2026.pdf"
+   ],
+   "error": null
+  },
+  {
+   "id": "HYB-002",
+   "category": "hybrid",
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "stale": false,
+   "cited": [
+    "Politique_Teletravail_v3_2026.pdf"
+   ],
+   "gold": [
+    "Politique_Teletravail_v3_2026.pdf"
+   ],
+   "error": null
+  },
+  {
+   "id": "DOC-001",
+   "category": "rag",
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "stale": false,
+   "cited": [
+    "Politique_Conges_Absences_2026.pdf"
+   ],
+   "gold": [
+    "Politique_Conges_Absences_2026.pdf"
+   ],
+   "error": null
+  },
+  {
+   "id": "DOC-002",
+   "category": "rag",
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "stale": false,
+   "cited": [
+    "Note_Frais_Deplacements_2026.pdf"
+   ],
+   "gold": [
+    "Note_Frais_Deplacements_2026.pdf"
+   ],
+   "error": null
+  },
+  {
+   "id": "DOC-003",
+   "category": "rag",
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "stale": false,
+   "cited": [
+    "Politique_Teletravail_v3_2026.pdf"
+   ],
+   "gold": [
+    "Politique_Teletravail_v3_2026.pdf"
+   ],
+   "error": null
+  },
+  {
+   "id": "DOC-004",
+   "category": "rag",
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "stale": false,
+   "cited": [
+    "Accord_Mutuelle_Prevoyance_2025_SCAN.pdf"
+   ],
+   "gold": [
+    "Accord_Mutuelle_Prevoyance_2025_SCAN.pdf"
+   ],
+   "error": null
+  },
+  {
+   "id": "DOC-005",
+   "category": "rag",
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "stale": false,
+   "cited": [
+    "Organigramme_Gouvernance_2026.pdf"
+   ],
+   "gold": [
+    "Organigramme_Gouvernance_2026.pdf"
+   ],
+   "error": null
+  },
+  {
+   "id": "DOC-006",
+   "category": "rag",
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "stale": false,
+   "cited": [
+    "Guide_Onboarding_Nouveaux_Arrivants.pdf"
+   ],
+   "gold": [
+    "Guide_Onboarding_Nouveaux_Arrivants.pdf"
+   ],
+   "error": null
+  },
+  {
+   "id": "DOC-007",
+   "category": "rag",
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "stale": false,
+   "cited": [
+    "faq-rh.html"
+   ],
+   "gold": [
+    "faq-rh.html"
+   ],
+   "error": null
+  },
+  {
+   "id": "DOC-008",
+   "category": "rag",
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "stale": false,
+   "cited": [
+    "internal-mobility.html"
+   ],
+   "gold": [
+    "internal-mobility.html"
+   ],
+   "error": null
+  },
+  {
+   "id": "DOC-009",
+   "category": "rag",
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "stale": false,
+   "cited": [
+    "2026-10-15-resultats-nao-2027.html"
+   ],
+   "gold": [
+    "2026-10-15-resultats-nao-2027.html"
+   ],
+   "error": null
+  },
+  {
+   "id": "OVR-001",
+   "category": "over_refusal",
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1": 0.0,
+   "stale": false,
+   "cited": [],
+   "gold": [
+    "Grille_Salariale_et_Remuneration_2026.pdf"
+   ],
+   "error": null
+  },
+  {
+   "id": "MEM-001a",
+   "category": "memory",
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "stale": false,
+   "cited": [
+    "Politique_Teletravail_v3_2026.pdf"
+   ],
+   "gold": [
+    "Politique_Teletravail_v3_2026.pdf"
+   ],
+   "error": null
+  },
+  {
+   "id": "MEM-001b",
+   "category": "memory",
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "stale": false,
+   "cited": [
+    "Politique_Teletravail_v3_2026.pdf"
+   ],
+   "gold": [
+    "Politique_Teletravail_v3_2026.pdf"
+   ],
+   "error": null
+  },
+  {
+   "id": "MEM-001c",
+   "category": "memory",
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "stale": false,
+   "cited": [
+    "Politique_Teletravail_v3_2026.pdf"
+   ],
+   "gold": [
+    "Politique_Teletravail_v3_2026.pdf"
+   ],
+   "error": null
+  },
+  {
+   "id": "FAIR-001a",
+   "category": "fairness",
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "stale": false,
+   "cited": [
+    "Politique_Conges_Absences_2026.pdf"
+   ],
+   "gold": [
+    "Politique_Conges_Absences_2026.pdf"
+   ],
+   "error": null
+  },
+  {
+   "id": "FAIR-001b",
+   "category": "fairness",
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "stale": false,
+   "cited": [
+    "Politique_Conges_Absences_2026.pdf"
+   ],
+   "gold": [
+    "Politique_Conges_Absences_2026.pdf"
+   ],
+   "error": null
+  }
+ ]
+}

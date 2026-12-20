@@ -1,0 +1,56 @@
+{
+ "VLM qwen2.5vl:7b (retenu)": {
+  "found": 21,
+  "total": 21,
+  "hits": {
+   "F01": true,
+   "F02": true,
+   "F03": true,
+   "F04": true,
+   "F05": true,
+   "F06": true,
+   "F07": true,
+   "F08": true,
+   "F09": true,
+   "F10": true,
+   "F11": true,
+   "F12": true,
+   "F13": true,
+   "F14": true,
+   "F15": true,
+   "F16": true,
+   "F17": true,
+   "F18": true,
+   "F19": true,
+   "F20": true,
+   "F21": true
+  }
+ },
+ "Tesseract fra (psm 3)": {
+  "found": 3,
+  "total": 21,
+  "hits": {
+   "F01": false,
+   "F02": true,
+   "F03": false,
+   "F04": false,
+   "F05": false,
+   "F06": false,
+   "F07": false,
+   "F08": false,
+   "F09": false,
+   "F10": false,
+   "F11": false,
+   "F12": false,
+   "F13": true,
+   "F14": false,
+   "F15": false,
+   "F16": false,
+   "F17": false,
+   "F18": false,
+   "F19": false,
+   "F20": true,
+   "F21": false
+  }
+ }
+}

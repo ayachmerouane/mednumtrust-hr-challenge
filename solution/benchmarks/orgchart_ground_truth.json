@@ -1,0 +1,28 @@
+{
+ "source_id": "Direction/Organigramme_Gouvernance_2026.pdf",
+ "page": 1,
+ "note": "Faits lus dans l'image de l'organigramme (rendu PyMuPDF 110 dpi), à valider par l'équipe. Chaque fait = liste de fragments qui doivent TOUS apparaître dans la même ligne du texte extrait (comparaison sans casse ni accents).",
+ "facts": [
+  {"id": "F01", "fact": "Direction Générale : Mathieu Bonnet", "all": ["direction generale", "mathieu bonnet"]},
+  {"id": "F02", "fact": "Mathieu Bonnet est Président(e) du CODIR", "all": ["president", "codir"]},
+  {"id": "F03", "fact": "Ressources Humaines : Yasmine Dubois", "all": ["ressources humaines", "yasmine dubois"]},
+  {"id": "F04", "fact": "Finance : Aïcha Bertrand", "all": ["finance", "aicha bertrand"]},
+  {"id": "F05", "fact": "Juridique : Claire Fournier", "all": ["juridique", "claire fournier"]},
+  {"id": "F06", "fact": "Ingénierie : Mariem Laurent", "all": ["ingenierie", "mariem laurent"]},
+  {"id": "F07", "fact": "Data & IA : Vincent Tran", "all": ["data & ia", "vincent tran"]},
+  {"id": "F08", "fact": "Sécurité & Conformité : Manon Laurent", "all": ["securite & conformite", "manon laurent"]},
+  {"id": "F09", "fact": "Produit : Mélanie Lefebvre", "all": ["produit", "melanie lefebvre"]},
+  {"id": "F10", "fact": "Commercial : Sarah Girard", "all": ["commercial", "sarah girard"]},
+  {"id": "F11", "fact": "Support Client : Mélanie Bouazizi", "all": ["support client", "melanie bouazizi"]},
+  {"id": "F12", "fact": "CSE : 8 élus titulaires", "all": ["cse", "8 elus titulaires"]},
+  {"id": "F13", "fact": "CSE : réunion mensuelle", "all": ["cse", "reunion mensuelle"]},
+  {"id": "F14", "fact": "Comité Éthique & IA présidé par le/la DPO", "all": ["comite ethique & ia", "preside par le/la dpo"]},
+  {"id": "F15", "fact": "Comité Éthique & IA : réunion trimestrielle", "all": ["comite ethique & ia", "reunion trimestrielle"]},
+  {"id": "F16", "fact": "CSSCT : santé, sécurité et conditions de travail", "all": ["cssct", "sante, securite", "conditions de travail"]},
+  {"id": "F17", "fact": "Référent harcèlement : désigné au sein du CSE + 1 référent RH", "all": ["referent harcelement", "designe au sein du", "1 referent rh"]},
+  {"id": "F18", "fact": "Comité HDS : piloté par le RSSI", "all": ["comite hds", "pilote par le rssi"]},
+  {"id": "F19", "fact": "Comité HDS : audit annuel", "all": ["comite hds", "audit annuel"]},
+  {"id": "F20", "fact": "Le Comité Éthique & IA valide tout nouvel usage d'IA générative sur des données RH ou de santé", "all": ["valide tout nouvel usage", "ia generative", "donnees rh ou de sante"]},
+  {"id": "F21", "fact": "Contact : comite-ethique-ia@mednumtrust.com", "all": ["comite-ethique-ia@mednumtrust.com"]}
+ ]
+}
