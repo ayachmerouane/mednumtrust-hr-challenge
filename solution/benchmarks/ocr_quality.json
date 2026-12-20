@@ -1,0 +1,144 @@
+{
+  "tesseract_brut": {
+    "cer_brut": 0.1059,
+    "wer_brut": 0.1335,
+    "cer_normalise": 0.0963,
+    "wer_normalise": 0.1023,
+    "chiffres_exacts": 0.7857,
+    "chiffres_manquants": [
+      "142",
+      "188",
+      "38,40",
+      "56,80",
+      "60",
+      "60",
+      "60",
+      "75,20",
+      "96"
+    ],
+    "n_car_ref": 1682,
+    "n_mots_ref": 303
+  },
+  "pipeline": {
+    "cer_brut": 0.0194,
+    "wer_brut": 0.028,
+    "cer_normalise": 0.0,
+    "wer_normalise": 0.0,
+    "chiffres_exacts": 1.0,
+    "chiffres_manquants": [],
+    "n_car_ref": 1682,
+    "n_mots_ref": 303
+  },
+  "tableaux": {
+    "cellules": 161,
+    "exactes": 161,
+    "souples": 161,
+    "detail": [
+      {
+        "table": "Note_Frais_Deplacements_2026 p.1",
+        "methode": "PyMuPDF find_tables",
+        "dims": "3×5",
+        "cellules": 20,
+        "exactes": 20,
+        "souples": 20,
+        "lignes_en_trop": 0,
+        "trouve": true,
+        "erreurs": []
+      },
+      {
+        "table": "Grille_Salariale_et_Remuneration_2026 p.1",
+        "methode": "PyMuPDF find_tables",
+        "dims": "8×5",
+        "cellules": 45,
+        "exactes": 45,
+        "souples": 45,
+        "lignes_en_trop": 0,
+        "trouve": true,
+        "erreurs": []
+      },
+      {
+        "table": "Guide_Onboarding_Nouveaux_Arrivants p.2",
+        "methode": "PyMuPDF find_tables",
+        "dims": "4×3",
+        "cellules": 15,
+        "exactes": 15,
+        "souples": 15,
+        "lignes_en_trop": 0,
+        "trouve": true,
+        "erreurs": []
+      },
+      {
+        "table": "Guide_Onboarding_Nouveaux_Arrivants p.3",
+        "methode": "PyMuPDF find_tables",
+        "dims": "4×2",
+        "cellules": 10,
+        "exactes": 10,
+        "souples": 10,
+        "lignes_en_trop": 0,
+        "trouve": true,
+        "erreurs": []
+      },
+      {
+        "table": "Politique_Conges_Absences_2026 p.1",
+        "methode": "PyMuPDF find_tables",
+        "dims": "4×2",
+        "cellules": 10,
+        "exactes": 10,
+        "souples": 10,
+        "lignes_en_trop": 0,
+        "trouve": true,
+        "erreurs": []
+      },
+      {
+        "table": "Politique_Conges_Absences_2026 p.2",
+        "methode": "PyMuPDF find_tables",
+        "dims": "7×3",
+        "cellules": 24,
+        "exactes": 24,
+        "souples": 24,
+        "lignes_en_trop": 0,
+        "trouve": true,
+        "erreurs": []
+      },
+      {
+        "table": "Politique_Teletravail_v3_2026 p.1",
+        "methode": "PyMuPDF find_tables",
+        "dims": "6×3",
+        "cellules": 21,
+        "exactes": 21,
+        "souples": 21,
+        "lignes_en_trop": 0,
+        "trouve": true,
+        "erreurs": []
+      },
+      {
+        "table": "Accord_Mutuelle_Prevoyance_2025_SCAN p.1",
+        "methode": "OCR (grille)",
+        "dims": "3×4",
+        "cellules": 16,
+        "exactes": 16,
+        "souples": 16,
+        "lignes_en_trop": 0,
+        "trouve": true,
+        "erreurs": []
+      }
+    ]
+  },
+  "temps_par_page": {
+    "texte": {
+      "pages": 9,
+      "moyenne_s": 0.582,
+      "max_s": 1.514
+    },
+    "scan": {
+      "pages": 2,
+      "moyenne_s": 3.852,
+      "max_s": 5.277
+    },
+    "figure (Tesseract)": {
+      "pages": 1,
+      "moyenne_s": 1.178,
+      "max_s": 1.178
+    }
+  }
+}
