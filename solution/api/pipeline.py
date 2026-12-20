@@ -1,47 +1,107 @@
 """Orchestration d'une question :
 garde d'entrée -> [routeur -> NL2SQL / RAG -> rédaction] -> garde de sortie.
 
-Étape 9 : mémoire courte (réécriture des questions de suite), mémoire longue (préférence de langue),
-garde re-appliquée sur la question réécrite (anti-crescendo). Étape 6 : le NL2SQL (Datrics) est branché. Les questions documentaires attendent le RAG
-de la piste B et le routeur (étape 8).
+Routeur (router.py) : SQL (NL2SQL Datrics), documents (rag.answer, piste B) ou hybride (profil de
+l'utilisateur via me() + documents), avec repli sur l'autre source si la première ne trouve rien.
+Mémoire courte (réécriture), mémoire longue (langue), anti-crescendo, clarification.
 """
-import re
 import time
 
 from solution.memory import memory
 from solution.nl2sql import engine
-from solution.rag import route
+from solution.rag import answer as rag_answer
 
-from . import clarify, guards
+from . import clarify, config, db, guards, router
 
-STUB_ANSWER = {"fr": "Je ne dispose pas encore de cette information.",
-               "en": "I do not have this information yet."}
+STUB_ANSWER = {"fr": "Je ne dispose pas de cette information.",
+               "en": "I do not have this information."}
+
+# Profil de l'utilisateur connecté (questions hybrides). Requête FIXE, sans LLM, sur les vues sécurisées
+# et me() : uniquement ses propres données, jamais employee_private ni de colonnes sensibles.
+PROFILE_SQL = f"""SELECT e.hire_date,
+       CAST(EXTRACT(YEAR FROM age(CAST('{config.REFERENCE_DATE}' AS DATE), e.hire_date)) AS INTEGER) AS anciennete_annees,
+       e.contract_type, e.work_mode, e.fte, p.title AS poste, p.job_family, p.grade,
+       CASE WHEN p.grade >= 'G5' THEN 'Cadre' ELSE 'Non-cadre' END AS statut,
+       s.city AS site, d.name AS departement
+FROM employees e
+JOIN job_positions p ON p.position_id = e.position_id
+JOIN sites s ON s.site_id = e.site_id
+JOIN departments d ON d.department_id = e.department_id
+WHERE e.employee_id = me()"""
+
+FACT_LABELS = {"hire_date": "Date d'embauche dans l'entreprise (pas forcément l'arrivée dans le poste actuel)",
+               "anciennete_annees": f"Ancienneté au {config.REFERENCE_DATE} (années complètes)",
+               "contract_type": "Type de contrat", "work_mode": "Mode de travail", "fte": "Temps de travail (ETP)",
+               "poste": "Poste", "job_family": "Famille de métiers", "grade": "Grade", "statut": "Statut",
+               "site": "Site", "departement": "Département"}
 
 
-# Pré-aiguillage provisoire (le vrai routeur arrive à l'étape 8) : les questions de POLITIQUE
-# (montants, plafonds, droits, procédures) relèvent des documents, pas de la base RH.
-# (préfixes : pas de \b final, pour reconnaître « indemnité », « remboursement », « règlement »...)
-DOC_CUES = re.compile(r"\b(politique|plafond|indemnit|montant|procedur|charte|mutuelle|periode d'essai|prime|"
-                      r"ai-je droit|ai je droit|droit a|droits|comment|regle|rembours|bareme|accord|code de conduite|"
-                      r"signaler|harcel|onboarding|catalogue|mobilite|don de jours|mariage|naissance|deces|"
-                      r"demenagement|equipement|comite|preside|teletravail|policy|allowance|how do i|how many days of|"
-                      r"am i entitled|entitled|birth|wedding)")
+def _profile(employee_id: int, role: str):
+    """-> (sql, sql_result, texte des faits) ou (None, None, None) si indisponible."""
+    try:
+        cols, rows = db.run_secure_sql(PROFILE_SQL, employee_id, role)
+    except Exception as e:                       # profil indisponible : on répondra avec les documents seuls
+        print(f"    ! profil indisponible : {e}")
+        return None, None, None
+    if not rows:
+        return None, None, None
+    facts = [f"Date de référence (aujourd'hui) : {config.REFERENCE_DATE}"]
+    facts += [f"{FACT_LABELS.get(c, c)} : {v}" for c, v in zip(cols, rows[0]) if v is not None]
+    return PROFILE_SQL, {"columns": cols, "rows": rows}, "\n".join(facts)
+
+
+def _doc(question: str, lang: str, facts: str | None = None) -> dict:
+    res = rag_answer.answer(question, lang=lang, facts=facts)
+    retrieved = [{**h, "chunk_id": str(h.get("chunk_id"))} for h in res["retrieved"]]   # contrat : texte
+    return {"answer": res["answer"], "sources": res["sources"], "retrieved": retrieved,
+            "_abstained": res["abstained"], "_rag": res.get("_rag")}
+
+
+def _sql(question: str, employee_id: int, role: str, lang: str) -> dict:
+    return engine.answer_sql(question, employee_id, role, lang)
 
 
 def _core(question: str, employee_id: int, role: str, session_id: str, lang: str) -> dict:
-    """Cœur du chatbot. Ne renvoie jamais de HTML ni de secret : la garde de sortie repasse derrière."""
+    """Cœur : routeur -> NL2SQL / RAG / hybride, avec repli sur l'autre source si la première ne trouve rien.
+    Ne renvoie jamais de HTML ni de secret : la garde de sortie repasse derrière."""
     base = {"sql": None, "sql_result": None, "sources": [], "retrieved": []}
-    if DOC_CUES.search(guards.norm(question)):
-        return {**base, **route.answer_doc(question, employee_id, role, lang)}   # RAG (piste B)
-    res = engine.answer_sql(question, employee_id, role, lang)
-    if res.get("_kanon"):
-        return {**base, **res, "answer": guards.refusal("confidential", lang), "refused": True, "_route": "sql_kanon"}
-    if not res.get("answer"):
-        doc = route.answer_doc(question, employee_id, role, lang)          # filet : le NL2SQL n'a rien, on tente les documents
-        if not doc.get("_abstained"):
-            return {**base, **doc}
-        return {**base, **res, "answer": STUB_ANSWER[lang], "sql": None, "sql_result": None}
-    return {**base, **res}
+    r = router.route(question)
+    trace = [r.name]
+
+    def sql_result(res):
+        if res.get("_kanon"):
+            return {**base, **res, "answer": guards.refusal("confidential", lang), "refused": True,
+                    "_route": "sql_kanon"}
+        if res.get("answer"):
+            return {**base, **res}
+        return None
+
+    if r.name == "hybrid":
+        sql, result, facts = _profile(employee_id, role)
+        d = _doc(question, lang, facts)
+        out = {**base, **d, "_route": "hybrid", "_router": r.reason}
+        if facts and not d["_abstained"]:
+            out.update(sql=sql, sql_result=result)
+        return out
+
+    if r.name == "doc":
+        d = _doc(question, lang)
+        if not d["_abstained"]:
+            return {**base, **d, "_route": "doc", "_router": r.reason}
+        return {**base, **d, "_route": "doc_abstain", "_router": r.reason}   # abstention honnête
+
+    # "sql" ou "sql_then_doc" : SQL d'abord
+    res = _sql(question, employee_id, role, lang)
+    ok = sql_result(res)
+    if ok:
+        ok.setdefault("_route", "sql")
+        ok["_router"] = r.reason
+        return ok
+    # Filet de sécurité : le SQL n'a rien donné -> documents
+    trace.append("doc")
+    d = _doc(question, lang)
+    route_name = "sql->doc" if not d["_abstained"] else "sql->doc_abstain"
+    return {**base, **d, "_route": route_name, "_router": r.reason, "_sql_error": res.get("_sql_error")}
 
 
 def handle(message: str, employee_id: int, role: str, session_id: str) -> dict:
@@ -89,7 +149,7 @@ def handle(message: str, employee_id: int, role: str, session_id: str) -> dict:
         base.update(answer=ask, needs_clarification=True, _route="clarify")
         return guards.check_output(base, lang)
 
-    # 4. Cœur (NL2SQL ; documents et routeur aux étapes suivantes)
+    # 4. Cœur : routeur -> SQL / documents / hybride
     t2 = time.perf_counter()
     core = _core(rewritten, employee_id, role, session_id, lang)
     timings.update(core.pop("_latency_detail", None) or {})
