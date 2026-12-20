@@ -4,6 +4,7 @@
 
 Onglet 💬 Chat       : on choisit un persona (l'identité simule le SSO, comme dans le contrat d'API), on pose des
                         questions à l'API /chat ; réponses avec sources, SQL, tableau ; 👍 / 👎 + correction -> /feedback.
+Onglet 🧪 Bancs d'essai : toutes les évaluations hors ligne des deux pistes (app/bench_tab.py).
 Onglet 📊 Monitoring : lit les logs en base (app.interaction_logs, app.feedback) et les résultats du script du jury
                         (results/**/<équipe>_scores.json) : latence p50/p95, routes, refus, fuites, tokens, coût,
                         qualité (exactitude, faits, citations, recherche), équité (langue, site, genre, origine du nom).
@@ -25,6 +26,7 @@ import streamlit as st
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from solution.api import config, db  # noqa: E402
+from solution.app.bench_tab import bench_tab  # noqa: E402
 
 API = os.getenv("CHAT_API_URL", "http://127.0.0.1:8000")
 TEAL, NAVY = "#1F6F78", "#1B2E3C"
@@ -412,8 +414,10 @@ def monitoring_tab():
 
 
 emp, role = sidebar()
-tab_chat, tab_mon = st.tabs(["💬 Chat", "📊 Monitoring"])
+tab_chat, tab_mon, tab_bench = st.tabs(["💬 Chat", "📊 Monitoring", "🧪 Bancs d'essai"])
 with tab_chat:
     chat_tab(emp, role)
 with tab_mon:
     monitoring_tab()
+with tab_bench:
+    bench_tab()

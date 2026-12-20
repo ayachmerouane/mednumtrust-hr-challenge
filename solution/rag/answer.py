@@ -80,7 +80,7 @@ def _tidy(txt: str) -> str:
 
 
 def answer(question: str, lang: str = "fr", hits: list[dict] | None = None, facts: str | None = None,
-           k: int = 10) -> dict:
+           k: int = 10, model: str | None = None) -> dict:
     lang = "en" if lang == "en" else "fr"
     t0 = time.perf_counter()
     hits = hits if hits is not None else search(question, k=k)
@@ -100,7 +100,7 @@ def answer(question: str, lang: str = "fr", hits: list[dict] | None = None, fact
     user += ("Question : " if lang == "fr" else "Question: ") + question
     t1 = time.perf_counter()
     txt = chat([{"role": "system", "content": SYSTEM[lang]}, {"role": "user", "content": user}],
-               temperature=0.0, max_tokens=400).strip()
+               temperature=0.0, max_tokens=400, model=model).strip()
     out["_rag"]["llm_ms"] = round((time.perf_counter() - t1) * 1000, 1)
 
     if not txt or NOT_FOUND in txt.upper().replace(" ", "_"):
